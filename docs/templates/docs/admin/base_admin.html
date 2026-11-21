@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Docs Admin{% endblock %} — SkillMesh AI</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/docs/css/docs.css?v=1">
+    <link rel="stylesheet" href="/static/docs/css/docs-admin.css?v=1">
+</head>
+<body class="docs-admin-body">
+    <nav class="docs-admin-nav">
+        <div class="docs-admin-nav-inner">
+            <a href="/docs/admin/" class="docs-admin-brand">Docs Admin</a>
+            <div class="docs-admin-nav-links">
+                <a href="/docs/admin/" class="docs-admin-nav-link">Overview</a>
+                <a href="/docs/admin/sections/" class="docs-admin-nav-link">Sections</a>
+                <a href="/docs/admin/team/" class="docs-admin-nav-link">Team</a>
+                <a href="/docs/admin/visibility/" class="docs-admin-nav-link">Visibility</a>
+                <a href="/docs/" class="docs-admin-nav-link" target="_blank">View Live →</a>
+                <a href="/admin/" class="docs-admin-nav-link">Django Admin</a>
+            </div>
+        </div>
+    </nav>
+    <main class="docs-admin-main">
+        {% block admin_content %}{% endblock %}
+    </main>
+</body>
+</html>

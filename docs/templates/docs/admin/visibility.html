@@ -1,0 +1,124 @@
+{% extends "docs/admin/base_admin.html" %}
+
+{% block title %}Visibility Settings{% endblock %}
+
+{% block admin_content %}
+<div class="docs-admin-page">
+    <h1 class="docs-admin-page-title">Visibility & Access Control</h1>
+
+    <div class="docs-admin-status-banner docs-admin-status-{{ status }}">
+        <span class="docs-admin-status-dot"></span>
+        Current Status: <strong>{{ status|title }}</strong>
+    </div>
+
+    <form method="post" action="/docs/admin/visibility/" class="docs-admin-form">
+        <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}">
+
+        <div class="docs-admin-card">
+            <h3 class="docs-admin-card-title">Access Control</h3>
+
+            <div class="docs-admin-form-group docs-admin-checkbox-group docs-admin-toggle-group">
+                <label class="docs-admin-toggle">
+                    <input type="checkbox" name="is_public" {% if config.is_public %}checked{% endif %}>
+                    <span class="docs-admin-toggle-slider"></span>
+                    <span class="docs-admin-toggle-label">Public Access</span>
+                </label>
+                <p class="docs-admin-form-hint">When ON, /docs is publicly accessible (subject to schedule).</p>
+            </div>
+
+            <div class="docs-admin-form-group docs-admin-checkbox-group docs-admin-toggle-group">
+                <label class="docs-admin-toggle">
+                    <input type="checkbox" name="override_enabled" {% if config.override_enabled %}checked{% endif %}>
+                    <span class="docs-admin-toggle-slider"></span>
+                    <span class="docs-admin-toggle-label">Override Schedule</span>
+                </label>
+                <p class="docs-admin-form-hint">When ON, bypasses all date/time restrictions — always accessible.</p>
+            </div>
+        </div>
+
+        <div class="docs-admin-card">
+            <h3 class="docs-admin-card-title">Schedule</h3>
+
+            <div class="docs-admin-form-row">
+                <div class="docs-admin-form-group">
+                    <label for="startDatetime">Start Date & Time</label>
+                    <input type="datetime-local" name="start_datetime" id="startDatetime"
+                           value="{{ config.start_datetime|date:'Y-m-d\TH:i' }}">
+                </div>
+                <div class="docs-admin-form-group">
+                    <label for="endDatetime">End Date & Time</label>
+                    <input type="datetime-local" name="end_datetime" id="endDatetime"
+                           value="{{ config.end_datetime|date:'Y-m-d\TH:i' }}">
+                </div>
+            </div>
+
+            <div class="docs-admin-form-group">
+                <label for="durationHours">Duration (hours) — alternative to end date</label>
+                <input type="number" name="duration_hours" id="durationHours" min="1"
+                       value="{{ config.duration_hours|default:'' }}" placeholder="e.g. 120 for 5 days">
+                <p class="docs-admin-form-hint">If set, end time is auto-calculated from start + duration.</p>
+            </div>
+
+            <div class="docs-admin-presets">
+                <p class="docs-admin-presets-label">Quick presets:</p>
+                <button type="button" class="docs-admin-btn docs-admin-btn-sm docs-admin-btn-secondary"
+                        onclick="setPreset('2026-06-10T00:00', '2026-06-14T23:59')">
+                    Default: Jun 10 – Jun 14
+                </button>
+                <button type="button" class="docs-admin-btn docs-admin-btn-sm docs-admin-btn-secondary"
+                        onclick="setPreset('', '', 24)">
+                    24 hours from now
+                </button>
+                <button type="button" class="docs-admin-btn docs-admin-btn-sm docs-admin-btn-secondary"
+                        onclick="setPreset('', '', 168)">
+                    7 days from now
+                </button>
+            </div>
+        </div>
+
+        <div class="docs-admin-card">
+            <h3 class="docs-admin-card-title">Restrictions</h3>
+
+            <div class="docs-admin-form-group">
+                <label for="restrictedEmails">Email Whitelist (comma-separated)</label>
+                <textarea name="restricted_to_emails" id="restrictedEmails" rows="3"
+                          placeholder="judge@example.com, investor@vc.com">{{ config.restricted_to_emails }}</textarea>
+                <p class="docs-admin-form-hint">Leave empty for no email restriction. Users must match an email OR provide the access token.</p>
+            </div>
+
+            <div class="docs-admin-form-group">
+                <label for="accessToken">Access Token (for URL-based access)</label>
+                <input type="text" name="access_token" id="accessToken"
+                       value="{{ config.access_token }}" placeholder="e.g. sk-docs-abc123">
+                <p class="docs-admin-form-hint">Users can access via /docs?token=YOUR_TOKEN even if not on the email list.</p>
+            </div>
+        </div>
+
+        <div class="docs-admin-actions">
+            <button type="submit" class="docs-admin-btn docs-admin-btn-primary docs-admin-btn-lg">Save Visibility Settings</button>
+        </div>
+    </form>
+</div>
+
+<script>
+function setPreset(start, end, duration) {
+    if (duration) {
+        var now = new Date();
+        var startD = new Date(now.getTime());
+        var endD = new Date(now.getTime() + duration * 3600000);
+        document.getElementById('startDatetime').value = formatLocal(startD);
+        document.getElementById('endDatetime').value = formatLocal(endD);
+        document.getElementById('durationHours').value = duration;
+    } else {
+        document.getElementById('startDatetime').value = start;
+        document.getElementById('endDatetime').value = end;
+        document.getElementById('durationHours').value = '';
+    }
+}
+
+function formatLocal(d) {
+    var pad = function(n) { return n < 10 ? '0' + n : n; };
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+}
+</script>
+{% endblock %}

@@ -1,0 +1,150 @@
+{% extends "docs/admin/base_admin.html" %}
+
+{% block title %}Manage Team{% endblock %}
+
+{% block admin_content %}
+<div class="docs-admin-page">
+    <div class="docs-admin-page-header">
+        <h1 class="docs-admin-page-title">Manage Team Members</h1>
+        <button class="docs-admin-btn docs-admin-btn-primary" id="addMemberBtn">+ Add Member</button>
+    </div>
+
+    <!-- Add/Edit Form Modal -->
+    <div class="docs-admin-modal" id="memberModal">
+        <div class="docs-admin-modal-content">
+            <h2 id="memberModalTitle">Add Team Member</h2>
+            <form method="post" action="/docs/admin/team/" enctype="multipart/form-data" id="memberForm">
+                <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}">
+                <input type="hidden" name="action" id="memberAction" value="create">
+                <input type="hidden" name="member_id" id="memberId" value="">
+
+                <div class="docs-admin-form-row">
+                    <div class="docs-admin-form-group">
+                        <label for="memberName">Full Name *</label>
+                        <input type="text" name="full_name" id="memberName" required>
+                    </div>
+                    <div class="docs-admin-form-group">
+                        <label for="memberRole">Role *</label>
+                        <input type="text" name="role" id="memberRole" required>
+                    </div>
+                </div>
+
+                <div class="docs-admin-form-row">
+                    <div class="docs-admin-form-group">
+                        <label for="memberEmail">Email</label>
+                        <input type="email" name="email" id="memberEmail">
+                    </div>
+                    <div class="docs-admin-form-group">
+                        <label for="memberOrder">Order</label>
+                        <input type="number" name="order" id="memberOrder" value="0">
+                    </div>
+                </div>
+
+                <div class="docs-admin-form-group">
+                    <label for="memberBio">Bio</label>
+                    <textarea name="bio" id="memberBio" rows="3"></textarea>
+                </div>
+
+                <div class="docs-admin-form-group">
+                    <label for="memberPhoto">Profile Photo</label>
+                    <input type="file" name="photo" id="memberPhoto" accept="image/*">
+                    <p class="docs-admin-form-hint">Square photo recommended. Auto-resized in UI.</p>
+                </div>
+
+                <div class="docs-admin-form-group docs-admin-checkbox-group">
+                    <label>
+                        <input type="checkbox" name="active" id="memberActive" checked> Active
+                    </label>
+                </div>
+
+                <div class="docs-admin-modal-actions">
+                    <button type="submit" class="docs-admin-btn docs-admin-btn-primary">Save</button>
+                    <button type="button" class="docs-admin-btn docs-admin-btn-ghost" id="cancelMember">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Team Members Grid -->
+    <div class="docs-admin-team-grid">
+        {% for member in members %}
+        <div class="docs-admin-team-card">
+            <div class="docs-admin-team-photo-wrapper">
+                {% if member.photo %}
+                <img src="{{ member.photo.url }}" alt="{{ member.full_name }}" class="docs-admin-team-photo">
+                {% else %}
+                <div class="docs-admin-team-avatar">
+                    <span>{{ member.initials }}</span>
+                </div>
+                {% endif %}
+            </div>
+            <div class="docs-admin-team-info">
+                <h4>{{ member.full_name }}</h4>
+                <p class="docs-admin-team-role">{{ member.role }}</p>
+                <p class="docs-admin-team-email">{{ member.email }}</p>
+                <span class="docs-admin-badge {% if member.active %}docs-admin-badge-published{% else %}docs-admin-badge-draft{% endif %}">
+                    {{ member.active|yesno:"Active,Inactive" }}
+                </span>
+            </div>
+            <div class="docs-admin-team-actions">
+                <button class="docs-admin-btn docs-admin-btn-sm docs-admin-btn-secondary edit-member-btn"
+                        data-id="{{ member.id }}"
+                        data-name="{{ member.full_name }}"
+                        data-role="{{ member.role }}"
+                        data-email="{{ member.email }}"
+                        data-bio="{{ member.bio }}"
+                        data-order="{{ member.order }}"
+                        data-active="{{ member.active|yesno:'on,' }}">Edit</button>
+                <form method="post" action="/docs/admin/team/" style="display:inline;">
+                    <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}">
+                    <input type="hidden" name="action" value="delete">
+                    <input type="hidden" name="member_id" value="{{ member.id }}">
+                    <button type="submit" class="docs-admin-btn docs-admin-btn-sm docs-admin-btn-danger"
+                            onclick="return confirm('Remove this team member?')">Remove</button>
+                </form>
+            </div>
+        </div>
+        {% empty %}
+        <div class="docs-admin-empty">
+            <p>No team members yet. Click "Add Member" to get started.</p>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<script>
+(function() {
+    var modal = document.getElementById('memberModal');
+    var addBtn = document.getElementById('addMemberBtn');
+    var cancelBtn = document.getElementById('cancelMember');
+
+    addBtn.addEventListener('click', function() {
+        document.getElementById('memberModalTitle').textContent = 'Add Team Member';
+        document.getElementById('memberAction').value = 'create';
+        document.getElementById('memberId').value = '';
+        document.getElementById('memberForm').reset();
+        document.getElementById('memberActive').checked = true;
+        modal.classList.add('active');
+    });
+
+    cancelBtn.addEventListener('click', function() {
+        modal.classList.remove('active');
+    });
+
+    document.querySelectorAll('.edit-member-btn').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+            document.getElementById('memberModalTitle').textContent = 'Edit Team Member';
+            document.getElementById('memberAction').value = 'update';
+            document.getElementById('memberId').value = this.dataset.id;
+            document.getElementById('memberName').value = this.dataset.name;
+            document.getElementById('memberRole').value = this.dataset.role;
+            document.getElementById('memberEmail').value = this.dataset.email;
+            document.getElementById('memberBio').value = this.dataset.bio;
+            document.getElementById('memberOrder').value = this.dataset.order;
+            document.getElementById('memberActive').checked = this.dataset.active === 'on';
+            modal.classList.add('active');
+        });
+    });
+})();
+</script>
+{% endblock %}

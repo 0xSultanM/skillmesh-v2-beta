@@ -1,6 +1,7 @@
 """
 WSGI config for SkillMesh AI project.
 Static files are served by WhiteNoiseMiddleware (see settings.py).
+Media files are served through Django views (see urls.py).
 """
 import os
 from django.core.wsgi import get_wsgi_application
@@ -27,6 +28,7 @@ def _run_setup():
         call_command('seed_taxonomy', verbosity=0)
         call_command('seed_resources', verbosity=0)
         call_command('seed_videos', verbosity=0)
+        call_command('seed_docs', verbosity=0)
 
         admin_user = os.getenv('DJANGO_ADMIN_USERNAME')
         admin_email = os.getenv('DJANGO_ADMIN_EMAIL')

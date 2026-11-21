@@ -1,5 +1,8 @@
+from django.conf import settings
+from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import include, path
+from django.views.static import serve as static_serve
 
 from analyzer import github_auth
 
@@ -9,5 +12,11 @@ urlpatterns = [
     path("auth/github/login/", github_auth.login, name="github-login"),
     path("auth/github/callback/", github_auth.callback, name="github-callback"),
     path("auth/github/logout/", github_auth.logout, name="github-logout"),
+    path("docs/", include("docs.urls")),
     path("", include("web.urls")),
+]
+
+# Serve media files through Django (needed on Vercel since filesystem is ephemeral)
+urlpatterns += [
+    path("media/<path:path>", static_serve, {"document_root": settings.MEDIA_ROOT}),
 ]

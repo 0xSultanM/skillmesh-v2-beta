@@ -1,0 +1,193 @@
+{% extends "docs/admin/base_admin.html" %}
+
+{% block title %}Manage Sections{% endblock %}
+
+{% block admin_content %}
+<div class="docs-admin-page">
+    <div class="docs-admin-page-header">
+        <h1 class="docs-admin-page-title">Manage Documentation Sections</h1>
+        <button class="docs-admin-btn docs-admin-btn-primary" id="addSectionBtn">+ Add Section</button>
+    </div>
+
+    <!-- Add/Edit Form Modal -->
+    <div class="docs-admin-modal" id="sectionModal">
+        <div class="docs-admin-modal-content">
+            <h2 id="sectionModalTitle">Add New Section</h2>
+            <form method="post" action="/docs/admin/sections/" id="sectionForm">
+                <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}">
+                <input type="hidden" name="action" id="sectionAction" value="create">
+                <input type="hidden" name="section_id" id="sectionId" value="">
+
+                <div class="docs-admin-form-row">
+                    <div class="docs-admin-form-group">
+                        <label for="sectionTitle">Title *</label>
+                        <input type="text" name="title" id="sectionTitle" required>
+                    </div>
+                    <div class="docs-admin-form-group">
+                        <label for="sectionSlug">Slug *</label>
+                        <input type="text" name="slug" id="sectionSlug" required>
+                    </div>
+                </div>
+
+                <div class="docs-admin-form-row">
+                    <div class="docs-admin-form-group">
+                        <label for="sectionCategory">Category</label>
+                        <select name="category" id="sectionCategory">
+                            {% for value, label in categories %}
+                            <option value="{{ value }}">{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="docs-admin-form-group">
+                        <label for="sectionOrder">Order</label>
+                        <input type="number" name="order" id="sectionOrder" value="0">
+                    </div>
+                </div>
+
+                <div class="docs-admin-form-group">
+                    <label for="sectionSummary">Summary</label>
+                    <input type="text" name="summary" id="sectionSummary" maxlength="500">
+                </div>
+
+                <div class="docs-admin-form-group">
+                    <label for="sectionContent">Content (HTML)</label>
+                    <textarea name="content" id="sectionContent" rows="12" class="docs-admin-textarea"></textarea>
+                </div>
+
+                <div class="docs-admin-form-row">
+                    <div class="docs-admin-form-group">
+                        <label for="sectionLiveData">Live Data Source</label>
+                        <input type="text" name="live_data_source" id="sectionLiveData" placeholder="e.g. user_metrics">
+                    </div>
+                    <div class="docs-admin-form-group">
+                        <label for="sectionIcon">Icon (emoji)</label>
+                        <input type="text" name="icon" id="sectionIcon" maxlength="10">
+                    </div>
+                </div>
+
+                <div class="docs-admin-form-group docs-admin-checkbox-group">
+                    <label>
+                        <input type="checkbox" name="published" id="sectionPublished"> Published
+                    </label>
+                </div>
+
+                <div class="docs-admin-form-group" id="versionNoteGroup" style="display:none;">
+                    <label for="versionNote">Version Note</label>
+                    <input type="text" name="version_note" id="versionNote" placeholder="Describe what changed...">
+                </div>
+
+                <div class="docs-admin-modal-actions">
+                    <button type="submit" class="docs-admin-btn docs-admin-btn-primary">Save</button>
+                    <button type="button" class="docs-admin-btn docs-admin-btn-ghost" id="cancelSection">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Sections List -->
+    <div class="docs-admin-sections-list">
+        {% for section in sections %}
+        <div class="docs-admin-section-item" data-id="{{ section.id }}">
+            <div class="docs-admin-section-drag">⠿</div>
+            <div class="docs-admin-section-info">
+                <div class="docs-admin-section-title-row">
+                    <span class="docs-admin-section-icon">{{ section.icon }}</span>
+                    <strong>{{ section.title }}</strong>
+                    <span class="docs-admin-badge docs-admin-badge-{{ section.category }}">{{ section.get_category_display }}</span>
+                    {% if section.published %}
+                    <span class="docs-admin-badge docs-admin-badge-published">Published</span>
+                    {% else %}
+                    <span class="docs-admin-badge docs-admin-badge-draft">Draft</span>
+                    {% endif %}
+                </div>
+                <div class="docs-admin-section-meta">
+                    <span>Slug: {{ section.slug }}</span>
+                    <span>Order: {{ section.order }}</span>
+                    {% if section.live_data_source %}
+                    <span>Live: {{ section.live_data_source }}</span>
+                    {% endif %}
+                    <span>Updated: {{ section.updated_at|date:"M j, Y" }}</span>
+                </div>
+            </div>
+            <div class="docs-admin-section-actions">
+                <button class="docs-admin-btn docs-admin-btn-sm docs-admin-btn-secondary edit-section-btn"
+                        data-id="{{ section.id }}"
+                        data-title="{{ section.title }}"
+                        data-slug="{{ section.slug }}"
+                        data-category="{{ section.category }}"
+                        data-content="{{ section.content|escape }}"
+                        data-summary="{{ section.summary }}"
+                        data-order="{{ section.order }}"
+                        data-published="{{ section.published|yesno:'on,' }}"
+                        data-live="{{ section.live_data_source }}"
+                        data-icon="{{ section.icon }}">Edit</button>
+                <form method="post" action="/docs/admin/sections/" style="display:inline;">
+                    <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}">
+                    <input type="hidden" name="action" value="delete">
+                    <input type="hidden" name="section_id" value="{{ section.id }}">
+                    <button type="submit" class="docs-admin-btn docs-admin-btn-sm docs-admin-btn-danger"
+                            onclick="return confirm('Delete this section?')">Delete</button>
+                </form>
+            </div>
+        </div>
+        {% empty %}
+        <div class="docs-admin-empty">
+            <p>No sections yet. Click "Add Section" to create your first documentation section.</p>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<script>
+(function() {
+    var modal = document.getElementById('sectionModal');
+    var addBtn = document.getElementById('addSectionBtn');
+    var cancelBtn = document.getElementById('cancelSection');
+    var form = document.getElementById('sectionForm');
+    var versionNoteGroup = document.getElementById('versionNoteGroup');
+
+    addBtn.addEventListener('click', function() {
+        document.getElementById('sectionModalTitle').textContent = 'Add New Section';
+        document.getElementById('sectionAction').value = 'create';
+        document.getElementById('sectionId').value = '';
+        form.reset();
+        versionNoteGroup.style.display = 'none';
+        modal.classList.add('active');
+    });
+
+    cancelBtn.addEventListener('click', function() {
+        modal.classList.remove('active');
+    });
+
+    document.querySelectorAll('.edit-section-btn').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+            document.getElementById('sectionModalTitle').textContent = 'Edit Section';
+            document.getElementById('sectionAction').value = 'update';
+            document.getElementById('sectionId').value = this.dataset.id;
+            document.getElementById('sectionTitle').value = this.dataset.title;
+            document.getElementById('sectionSlug').value = this.dataset.slug;
+            document.getElementById('sectionCategory').value = this.dataset.category;
+            document.getElementById('sectionContent').value = this.dataset.content;
+            document.getElementById('sectionSummary').value = this.dataset.summary;
+            document.getElementById('sectionOrder').value = this.dataset.order;
+            document.getElementById('sectionPublished').checked = this.dataset.published === 'on';
+            document.getElementById('sectionLiveData').value = this.dataset.live;
+            document.getElementById('sectionIcon').value = this.dataset.icon;
+            versionNoteGroup.style.display = 'block';
+            modal.classList.add('active');
+        });
+    });
+
+    // Auto-generate slug from title
+    document.getElementById('sectionTitle').addEventListener('input', function() {
+        var slugField = document.getElementById('sectionSlug');
+        if (!slugField.dataset.manual) {
+            slugField.value = this.value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+        }
+    });
+    document.getElementById('sectionSlug').addEventListener('input', function() {
+        this.dataset.manual = 'true';
+    });
+})();
+</script>
+{% endblock %}

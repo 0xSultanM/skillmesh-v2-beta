@@ -1,0 +1,39 @@
+{% extends "docs/base.html" %}
+
+{% block title %}Coming Soon — SkillMesh AI Documentation{% endblock %}
+
+{% block body %}
+<div class="docs-status-page">
+    <div class="docs-status-inner">
+        <div class="docs-status-icon">⏳</div>
+        <h1 class="docs-status-title">Documentation Coming Soon</h1>
+        <p class="docs-status-message">
+            This documentation will be available starting
+            <strong>{{ start_datetime|date:"F j, Y \a\t g:i A" }}</strong>.
+        </p>
+        <div class="docs-countdown" id="docsCountdown" data-target="{{ start_datetime|date:'c' }}">
+            <div class="docs-countdown-item">
+                <span class="docs-countdown-value" id="cd-days">00</span>
+                <span class="docs-countdown-label">Days</span>
+            </div>
+            <div class="docs-countdown-item">
+                <span class="docs-countdown-value" id="cd-hours">00</span>
+                <span class="docs-countdown-label">Hours</span>
+            </div>
+            <div class="docs-countdown-item">
+                <span class="docs-countdown-value" id="cd-mins">00</span>
+                <span class="docs-countdown-label">Minutes</span>
+            </div>
+            <div class="docs-countdown-item">
+                <span class="docs-countdown-value" id="cd-secs">00</span>
+                <span class="docs-countdown-label">Seconds</span>
+            </div>
+        </div>
+        <a href="/" class="docs-btn docs-btn-primary">Return to Home</a>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="/static/docs/js/countdown.js"></script>
+{% endblock %}

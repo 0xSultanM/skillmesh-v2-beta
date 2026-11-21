@@ -12,6 +12,10 @@
   ],
   "routes": [
     {
+      "src": "/media/(.*)",
+      "dest": "skillmesh/wsgi.py"
+    },
+    {
       "src": "/(.*)",
       "dest": "skillmesh/wsgi.py"
     }

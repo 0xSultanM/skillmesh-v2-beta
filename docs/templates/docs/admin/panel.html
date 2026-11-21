@@ -1,0 +1,87 @@
+{% extends "docs/admin/base_admin.html" %}
+
+{% block title %}Overview{% endblock %}
+
+{% block admin_content %}
+<div class="docs-admin-page">
+    <h1 class="docs-admin-page-title">Documentation Overview</h1>
+
+    <div class="docs-admin-grid">
+        <!-- Visibility Status Card -->
+        <div class="docs-admin-card">
+            <h3 class="docs-admin-card-title">Visibility Status</h3>
+            <div class="docs-admin-status-badge docs-admin-status-{{ config.get_status }}">
+                {{ config.get_status|title }}
+            </div>
+            <div class="docs-admin-card-detail">
+                <p><strong>Public:</strong> {{ config.is_public|yesno:"Yes,No" }}</p>
+                <p><strong>Override:</strong> {{ config.override_enabled|yesno:"Enabled,Disabled" }}</p>
+                {% if config.start_datetime %}
+                <p><strong>Starts:</strong> {{ config.start_datetime|date:"M j, Y H:i" }}</p>
+                {% endif %}
+                {% if config.end_datetime %}
+                <p><strong>Ends:</strong> {{ config.end_datetime|date:"M j, Y H:i" }}</p>
+                {% endif %}
+            </div>
+            <a href="/docs/admin/visibility/" class="docs-admin-btn">Configure →</a>
+        </div>
+
+        <!-- Sections Card -->
+        <div class="docs-admin-card">
+            <h3 class="docs-admin-card-title">Sections</h3>
+            <div class="docs-admin-stat">{{ sections|length }}</div>
+            <p class="docs-admin-stat-label">Total sections</p>
+            <div class="docs-admin-card-detail">
+                <p>Published: {{ sections|length }}</p>
+                <p>Pitch Deck: {{ sections|length }}</p>
+            </div>
+            <a href="/docs/admin/sections/" class="docs-admin-btn">Manage →</a>
+        </div>
+
+        <!-- Team Card -->
+        <div class="docs-admin-card">
+            <h3 class="docs-admin-card-title">Team Members</h3>
+            <div class="docs-admin-stat">{{ team_members|length }}</div>
+            <p class="docs-admin-stat-label">Active members</p>
+            <a href="/docs/admin/team/" class="docs-admin-btn">Manage →</a>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="docs-admin-card">
+            <h3 class="docs-admin-card-title">Quick Actions</h3>
+            <div class="docs-admin-quick-actions">
+                <a href="/docs/" class="docs-admin-btn docs-admin-btn-secondary" target="_blank">View Live Docs</a>
+                <a href="/admin/docs/docssection/add/" class="docs-admin-btn docs-admin-btn-secondary">Add Section</a>
+                <a href="/admin/docs/teammember/add/" class="docs-admin-btn docs-admin-btn-secondary">Add Team Member</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Versions -->
+    {% if recent_versions %}
+    <div class="docs-admin-card docs-admin-card-full">
+        <h3 class="docs-admin-card-title">Recent Version History</h3>
+        <table class="docs-admin-table">
+            <thead>
+                <tr>
+                    <th>Section</th>
+                    <th>Version</th>
+                    <th>Note</th>
+                    <th>Date</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for v in recent_versions %}
+                <tr>
+                    <td>{{ v.section.title }}</td>
+                    <td>v{{ v.version }}</td>
+                    <td>{{ v.note }}</td>
+                    <td>{{ v.created_at|date:"M j, Y H:i" }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,18 @@
+{% extends "docs/base.html" %}
+
+{% block title %}Documentation Unavailable — SkillMesh AI{% endblock %}
+
+{% block body %}
+<div class="docs-status-page">
+    <div class="docs-status-inner">
+        <div class="docs-status-icon">🔒</div>
+        <h1 class="docs-status-title">Documentation Unavailable</h1>
+        <p class="docs-status-message">{{ message|default:"This documentation is not currently accessible." }}</p>
+        <p class="docs-status-hint">
+            The documentation may be under maintenance, scheduled for a future date,
+            or restricted to specific viewers. Please check back later or contact the administrator.
+        </p>
+        <a href="/" class="docs-btn docs-btn-primary">Return to Home</a>
+    </div>
+</div>
+{% endblock %}

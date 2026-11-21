@@ -1,0 +1,264 @@
+{% extends "docs/base.html" %}
+
+{% block title %}{{ page_title }}{% endblock %}
+
+{% block body %}
+<!-- Top Navigation Bar -->
+<nav class="docs-nav" id="docsNav">
+    <div class="docs-nav-inner">
+        <a href="/" class="docs-nav-brand">
+            <span class="docs-brand-icon">S</span>
+            <span class="docs-brand-text">SkillMesh AI</span>
+        </a>
+        <div class="docs-nav-links">
+            <a href="#pitch" class="docs-nav-link">Pitch Deck</a>
+            <a href="#technical" class="docs-nav-link">Technical</a>
+            <a href="#team" class="docs-nav-link">Team</a>
+            <a href="#live" class="docs-nav-link">Live Data</a>
+        </div>
+        <div class="docs-nav-actions">
+            <div class="docs-search-box">
+                <input type="text" id="docsSearch" placeholder="Search docs..." class="docs-search-input" autocomplete="off">
+                <div id="docsSearchResults" class="docs-search-results"></div>
+            </div>
+            <button id="docsThemeToggle" class="docs-theme-toggle" title="Toggle dark/light mode" aria-label="Toggle theme">
+                <span id="themeIcon">🌙</span>
+            </button>
+            <button id="docsExportBtn" class="docs-btn docs-btn-ghost" title="Export">Export</button>
+        </div>
+        <button class="docs-nav-toggle" id="docsNavToggle" aria-label="Toggle navigation">
+            <span></span><span></span><span></span>
+        </button>
+    </div>
+</nav>
+
+<!-- Hero Section -->
+<header class="docs-hero">
+    <div class="docs-hero-inner">
+        <div class="docs-hero-badge">Live Documentation</div>
+        <h1 class="docs-hero-title">SkillMesh AI</h1>
+        <p class="docs-hero-subtitle">From Skill Gaps to Career Goals</p>
+        <p class="docs-hero-desc">
+            An AI-powered career intelligence platform that analyzes your resume, GitHub profile,
+            and target job description to generate an explainable fit score and a personalized
+            learning roadmap with curated free resources.
+        </p>
+        <div class="docs-hero-stats">
+            <div class="docs-stat">
+                <span class="docs-stat-value">83</span>
+                <span class="docs-stat-label">Skills in Taxonomy</span>
+            </div>
+            <div class="docs-stat">
+                <span class="docs-stat-value">71</span>
+                <span class="docs-stat-label">Passing Tests</span>
+            </div>
+            <div class="docs-stat">
+                <span class="docs-stat-value">18</span>
+                <span class="docs-stat-label">Live Features</span>
+            </div>
+            <div class="docs-stat">
+                <span class="docs-stat-value">0</span>
+                <span class="docs-stat-label">Import Cycles</span>
+            </div>
+        </div>
+    </div>
+</header>
+
+<!-- Main Content -->
+<main class="docs-main" id="docsMain">
+
+    <!-- Content Area (left side) -->
+    <div class="docs-content-area">
+
+    <!-- YC-Style Pitch Deck Sections -->
+    {% if section_groups.pitch %}
+    <section class="docs-section-group" id="pitch">
+        <h2 class="docs-group-title">🚀 YC-Style Pitch Deck</h2>
+        {% for section in section_groups.pitch %}
+        <article class="docs-section" id="{{ section.slug }}">
+            <div class="docs-section-header">
+                {% if section.icon %}<span class="docs-section-icon">{{ section.icon }}</span>{% endif %}
+                <h2 class="docs-section-title">{{ section.title }}</h2>
+            </div>
+            {% if section.summary %}
+            <p class="docs-section-summary">{{ section.summary }}</p>
+            {% endif %}
+            <div class="docs-section-content">
+                {{ section.rendered_content|safe }}
+            </div>
+        </article>
+        {% endfor %}
+    </section>
+    {% endif %}
+
+    <!-- Team Section -->
+    <section class="docs-section-group" id="team">
+        <h2 class="docs-group-title">👥 Team</h2>
+        <div class="docs-team-header">
+            <h3 class="docs-team-name">{{ team_name }}</h3>
+            <p class="docs-team-desc">The people building SkillMesh AI</p>
+        </div>
+        <div class="docs-team-grid">
+            {% for member in team_members %}
+            <div class="docs-team-card">
+                <div class="docs-team-photo-wrapper">
+                    {% if member.photo_url %}
+                    <img src="{{ member.photo_url }}" alt="{{ member.full_name }}" class="docs-team-photo" loading="lazy">
+                    {% else %}
+                    <div class="docs-team-avatar">
+                        <span class="docs-team-initials">{{ member.initials }}</span>
+                    </div>
+                    {% endif %}
+                </div>
+                <h4 class="docs-team-name-text">{{ member.full_name }}</h4>
+                <p class="docs-team-role">{{ member.role }}</p>
+                {% if member.email %}
+                <a href="mailto:{{ member.email }}" class="docs-team-email">{{ member.email }}</a>
+                {% endif %}
+                {% if member.bio %}
+                <p class="docs-team-bio">{{ member.bio }}</p>
+                {% endif %}
+            </div>
+            {% empty %}
+            <div class="docs-team-empty">
+                <p>Team information will be added soon.</p>
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+
+    <!-- Technical Documentation Sections -->
+    {% if section_groups.technical %}
+    <section class="docs-section-group" id="technical">
+        <h2 class="docs-group-title">⚙️ Technical Documentation</h2>
+        {% for section in section_groups.technical %}
+        <article class="docs-section" id="{{ section.slug }}">
+            <div class="docs-section-header">
+                {% if section.icon %}<span class="docs-section-icon">{{ section.icon }}</span>{% endif %}
+                <h2 class="docs-section-title">{{ section.title }}</h2>
+            </div>
+            {% if section.summary %}
+            <p class="docs-section-summary">{{ section.summary }}</p>
+            {% endif %}
+            <div class="docs-section-content">
+                {{ section.rendered_content|safe }}
+            </div>
+        </article>
+        {% endfor %}
+    </section>
+    {% endif %}
+
+    <!-- Live Data Sections -->
+    {% if section_groups.live %}
+    <section class="docs-section-group" id="live">
+        <h2 class="docs-group-title">📊 Live System Data</h2>
+        {% for section in section_groups.live %}
+        <article class="docs-section" id="{{ section.slug }}">
+            <div class="docs-section-header">
+                {% if section.icon %}<span class="docs-section-icon">{{ section.icon }}</span>{% endif %}
+                <h2 class="docs-section-title">{{ section.title }}</h2>
+            </div>
+            {% if section.summary %}
+            <p class="docs-section-summary">{{ section.summary }}</p>
+            {% endif %}
+            <div class="docs-section-content docs-live-content" data-source="{{ section.live_data_source }}">
+                {{ section.rendered_content|safe }}
+            </div>
+        </article>
+        {% endfor %}
+
+        <!-- Real-time Stats Dashboard -->
+        <article class="docs-section" id="live-stats">
+            <div class="docs-section-header">
+                <span class="docs-section-icon">📈</span>
+                <h2 class="docs-section-title">Real-time Statistics</h2>
+            </div>
+            <p class="docs-section-summary">Live metrics updated every 30 seconds</p>
+            <div class="docs-section-content">
+                <div class="docs-stats-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-top: 20px;">
+                    <div class="docs-stat-card" style="background: var(--sm-bg-card); border: 1px solid var(--sm-border); border-radius: var(--sm-radius); padding: 24px; text-align: center;">
+                        <div style="font-size: 32px; font-weight: 800; background: var(--sm-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;" id="totalVisits">0</div>
+                        <div style="font-size: 13px; color: var(--sm-text-dim); font-weight: 500; margin-top: 8px;">Total Visits</div>
+                    </div>
+                    <div class="docs-stat-card" style="background: var(--sm-bg-card); border: 1px solid var(--sm-border); border-radius: var(--sm-radius); padding: 24px; text-align: center;">
+                        <div style="font-size: 32px; font-weight: 800; background: var(--sm-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;" id="totalAnalyses">0</div>
+                        <div style="font-size: 13px; color: var(--sm-text-dim); font-weight: 500; margin-top: 8px;">Total Analyses</div>
+                    </div>
+                    <div class="docs-stat-card" style="background: var(--sm-bg-card); border: 1px solid var(--sm-border); border-radius: var(--sm-radius); padding: 24px; text-align: center;">
+                        <div style="font-size: 32px; font-weight: 800; background: var(--sm-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;" id="activeUsers">0</div>
+                        <div style="font-size: 13px; color: var(--sm-text-dim); font-weight: 500; margin-top: 8px;">Active Users</div>
+                    </div>
+                    <div class="docs-stat-card" style="background: var(--sm-bg-card); border: 1px solid var(--sm-border); border-radius: var(--sm-radius); padding: 24px; text-align: center;">
+                        <div style="font-size: 32px; font-weight: 800; background: var(--sm-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;" id="resourcesCached">0</div>
+                        <div style="font-size: 13px; color: var(--sm-text-dim); font-weight: 500; margin-top: 8px;">Resources Cached</div>
+                    </div>
+                    <div class="docs-stat-card" style="background: var(--sm-bg-card); border: 1px solid var(--sm-border); border-radius: var(--sm-radius); padding: 24px; text-align: center;">
+                        <div style="font-size: 32px; font-weight: 800; background: var(--sm-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;" id="skillsInTaxonomy">0</div>
+                        <div style="font-size: 13px; color: var(--sm-text-dim); font-weight: 500; margin-top: 8px;">Skills in Taxonomy</div>
+                    </div>
+                    <div class="docs-stat-card" style="background: var(--sm-bg-card); border: 1px solid var(--sm-border); border-radius: var(--sm-radius); padding: 24px; text-align: center;">
+                        <div style="font-size: 32px; font-weight: 800; background: var(--sm-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;" id="passingTests">0</div>
+                        <div style="font-size: 13px; color: var(--sm-text-dim); font-weight: 500; margin-top: 8px;">Passing Tests</div>
+                    </div>
+                </div>
+            </div>
+        </article>
+    </section>
+    {% endif %}
+
+    </div> <!-- End content area -->
+
+    <!-- Table of Contents Sidebar (right side) -->
+    <aside class="docs-toc" id="docsToc">
+        <div class="docs-toc-inner">
+            <h3 class="docs-toc-title">Contents</h3>
+            <nav class="docs-toc-nav">
+                {% for section in sections %}
+                <a href="#{{ section.slug }}" class="docs-toc-link" data-category="{{ section.category }}">
+                    {% if section.icon %}<span class="docs-toc-icon">{{ section.icon }}</span>{% endif %}
+                    {{ section.title }}
+                </a>
+                {% endfor %}
+                <a href="#team" class="docs-toc-link" data-category="pitch">
+                    <span class="docs-toc-icon">👥</span> Team
+                </a>
+            </nav>
+        </div>
+    </aside>
+
+</main>
+
+<!-- Footer -->
+<footer class="docs-footer">
+    <div class="docs-footer-inner">
+        <div class="docs-footer-brand">
+            <span class="docs-brand-icon">S</span>
+            <span>SkillMesh AI</span>
+        </div>
+        <p class="docs-footer-text">
+            From Skill Gaps to Career Goals. Built with Django, Python, and a commitment to privacy.
+        </p>
+        <div class="docs-footer-links">
+            <a href="/">Home</a>
+            <a href="/tutmesh/">TutMesh</a>
+            <a href="/admin/">Admin</a>
+        </div>
+    </div>
+</footer>
+
+<!-- Back to Top Button -->
+<button class="docs-back-top" id="docsBackTop" aria-label="Back to top">↑</button>
+
+<!-- Export Modal -->
+<div class="docs-modal" id="docsExportModal">
+    <div class="docs-modal-content">
+        <h3>Export Documentation</h3>
+        <div class="docs-modal-options">
+            <button class="docs-btn docs-btn-primary" id="exportPdf">Export as PDF</button>
+            <button class="docs-btn docs-btn-secondary" id="exportMd">Export as Markdown</button>
+            <button class="docs-btn docs-btn-ghost" id="copyLink">Copy Shareable Link</button>
+        </div>
+        <button class="docs-modal-close" id="docsModalClose">✕</button>
+    </div>
+</div>
+{% endblock %}

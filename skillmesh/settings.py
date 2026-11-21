@@ -44,6 +44,7 @@ INSTALLED_APPS = [
     "resources",
     "analyzer",
     "web",
+    "docs",
 ]
 
 MIDDLEWARE = [
@@ -56,6 +57,7 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "web.middleware.PrivacyHeadersMiddleware",
+    "docs.middleware.DocsAccessMiddleware",
 ]
 
 ROOT_URLCONF = "skillmesh.urls"
@@ -113,6 +115,12 @@ STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 STATICFILES_DIRS = [BASE_DIR / "web" / "static"]
 WHITENOISE_USE_FINDERS = True
+
+# --- Media files (team photos, etc.) ---------------------------------------
+# On Vercel the filesystem is ephemeral, so uploaded media won't persist
+# between deployments. For production, use Supabase Storage or similar.
+MEDIA_URL = "/media/"
+MEDIA_ROOT = BASE_DIR / "media"
 
 # Use default storage - WhiteNoise handles compression via middleware
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
