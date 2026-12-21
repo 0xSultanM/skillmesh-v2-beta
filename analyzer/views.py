@@ -1,6 +1,8 @@
 """
-JSON API. Every endpoint is stateless: inputs are processed in memory and
-returned; nothing about the user is stored.
+JSON API. Inputs are processed in memory and returned; no documents are
+stored. The one server-side state is the de-identified extraction cache
+(analyzer/models.py) that makes repeat analyses millisecond-fast; disable
+with EXTRACTION_CACHE=0 for strict statelessness.
 """
 from __future__ import annotations
 
@@ -111,8 +113,10 @@ def parse_resume(request):
         if len(text) < 80:
             return error("empty", "Please paste your full resume text.")
     text = text[:MAX_TEXT]
+    t0 = time.monotonic()
     profile = extraction.analyze_resume_text(text)
-    return JsonResponse({"profile": profile, "chars": len(text)})
+    return JsonResponse({"profile": profile, "chars": len(text),
+                         "ms": int((time.monotonic() - t0) * 1000)})
 
 
 @require_POST
@@ -162,10 +166,12 @@ def parse_job(request):
     text = (data.get("text") or "").strip()[:MAX_TEXT]
     if len(text) < MIN_JOB_TEXT:
         return error("empty", "Please provide the full job description.")
+    t0 = time.monotonic()
     job = extraction.analyze_job_text(text)
+    ms = int((time.monotonic() - t0) * 1000)
     if not job["required"] and not job["preferred"]:
         return error("no_skills", "We couldn't identify any skills in this job description. Add them manually below.", 422)
-    return JsonResponse({"job": job})
+    return JsonResponse({"job": job, "ms": ms})
 
 
 def _clean_skill_list(items, with_strength=False) -> list[dict]:
@@ -256,11 +262,13 @@ def analyze(request):
     hours = as_int(data.get("hours_per_week"), 1, 60, 10)
     include_pref = bool(data.get("include_preferred", True))
 
+    t0 = time.monotonic()
     report = scoring.score(job, profile)
+    t_score = time.monotonic()
 
     # Live discovery for uncached skills gets a time budget; later steps fall back to
     # search links (and are discovered on the next analysis or by `refresh_resources`).
-    deadline = time.monotonic() + settings.SKILLMESH.get("DISCOVERY_BUDGET_SECONDS", 25)
+    deadline = time.monotonic() + settings.SKILLMESH.get("DISCOVERY_BUDGET_SECONDS", 6)
 
     def lookup(step):
         live = None if time.monotonic() < deadline else False
@@ -268,8 +276,12 @@ def analyze(request):
 
     plan = roadmap.build_roadmap(report, profile, hours_per_week=hours,
                                  include_preferred=include_pref, resource_lookup=lookup)
+    t_done = time.monotonic()
     return JsonResponse({"job": {k: job[k] for k in ("title", "company", "seniority", "years_required")},
-                         "report": report, "roadmap": plan})
+                         "report": report, "roadmap": plan,
+                         "timings": {"score_ms": int((t_score - t0) * 1000),
+                                     "roadmap_ms": int((t_done - t_score) * 1000),
+                                     "total_ms": int((t_done - t0) * 1000)}})
 
 
 @require_POST

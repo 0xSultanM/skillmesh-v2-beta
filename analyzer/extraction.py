@@ -1,15 +1,77 @@
 """
 Orchestrates extraction (LLM first, heuristics as fallback) and normalises
 all skill names onto the taxonomy so matching is deterministic.
+
+Successful LLM extractions are cached so repeat analyses answer in
+milliseconds. The cache is de-identified by construction (see analyzer.models):
+keys are hashes of the PII-redacted text and cached profiles have their resume
+evidence quotes stripped. Raw documents are never stored. Set
+EXTRACTION_CACHE=0 to return the endpoints to strict statelessness.
 """
 from __future__ import annotations
 
+import hashlib
+import logging
+import random
+from datetime import timedelta
+
 from django.conf import settings
+from django.db import transaction
+from django.utils import timezone
 
 from taxonomy.normalizer import get_index
 
 from . import heuristics, llm
+from .models import AnalyzedDocument
 from .privacy import redact_pii
+
+log = logging.getLogger(__name__)
+
+CACHE_RETENTION_DAYS = 30
+
+
+def _cache_enabled() -> bool:
+    return settings.SKILLMESH.get("EXTRACTION_CACHE", True)
+
+
+def _fingerprint(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8", "ignore")).hexdigest()
+
+
+def _cache_get(kind: str, fp: str) -> dict | None:
+    if not _cache_enabled():
+        return None
+    try:
+        # atomic() keeps a missing table (fresh deploy before migrate) from
+        # poisoning the connection: the error rolls back to a savepoint.
+        with transaction.atomic():
+            row = AnalyzedDocument.objects.filter(kind=kind, fingerprint=fp).first()
+    except Exception:
+        log.warning("Extraction cache read failed; continuing without cache.")
+        return None
+    return row.payload if row else None
+
+
+def _cache_put(kind: str, fp: str, payload: dict) -> None:
+    if not _cache_enabled():
+        return
+    try:
+        with transaction.atomic():
+            AnalyzedDocument.objects.get_or_create(
+                kind=kind, fingerprint=fp, defaults={"payload": payload})
+            # Opportunistic retention (~1 in 64 writes) so the table cannot grow unbounded.
+            if random.randint(1, 64) == 1:
+                cutoff = timezone.now() - timedelta(days=CACHE_RETENTION_DAYS)
+                AnalyzedDocument.objects.filter(created_at__lt=cutoff).delete()
+    except Exception:
+        log.warning("Extraction cache write failed; ignoring.")
+
+
+def _cacheable_profile(profile: dict) -> dict:
+    """Cache matching semantics, not resume quotes."""
+    out = dict(profile)
+    out["skills"] = [{**s, "evidence": ""} for s in profile.get("skills") or []]
+    return out
 
 
 def _norm_skill_list(names: list[str]) -> list[dict]:
@@ -76,10 +138,16 @@ def _prepare(text: str) -> str:
 
 
 def analyze_job_text(text: str) -> dict:
+    prepared = _prepare(text)
+    fp = _fingerprint(prepared)
+    hit = _cache_get(AnalyzedDocument.Kind.JOB, fp)
+    if hit is not None:
+        return {**hit, "cached": True}
     try:
-        data = llm.extract_job(_prepare(text))
+        data = llm.extract_job(prepared)
         job = normalize_job(data, "llm")
         if job["required"] or job["preferred"]:
+            _cache_put(AnalyzedDocument.Kind.JOB, fp, job)
             return job
     except llm.LLMUnavailable:
         pass
@@ -87,10 +155,16 @@ def analyze_job_text(text: str) -> dict:
 
 
 def analyze_resume_text(text: str) -> dict:
+    prepared = _prepare(text)
+    fp = _fingerprint(prepared)
+    hit = _cache_get(AnalyzedDocument.Kind.PROFILE, fp)
+    if hit is not None:
+        return {**hit, "cached": True}
     try:
-        data = llm.extract_profile(_prepare(text))
+        data = llm.extract_profile(prepared)
         profile = normalize_profile(data, "llm")
         if profile["skills"]:
+            _cache_put(AnalyzedDocument.Kind.PROFILE, fp, _cacheable_profile(profile))
             return profile
     except llm.LLMUnavailable:
         pass

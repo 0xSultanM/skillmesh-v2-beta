@@ -159,8 +159,16 @@ LOGGING = {
 # --- SkillMesh configuration ---------------------------------------------
 SKILLMESH = {
     "ANTHROPIC_MODEL": os.getenv("ANTHROPIC_MODEL", "claude-opus-5-5"),
+    # Extraction (resume/job -> structured JSON) is a schema-constrained task: a
+    # fast-tier model answers in ~1s vs several seconds of thinking time on the
+    # reasoning model. Falls back to ANTHROPIC_MODEL if the id is unavailable.
+    "ANTHROPIC_EXTRACT_MODEL": os.getenv("ANTHROPIC_EXTRACT_MODEL", "claude-haiku-4-5"),
     "LLM_ENABLED": env_bool("LLM_ENABLED", True),
     "REDACT_PII": env_bool("REDACT_PII", True),
+    # De-identified extraction cache (sha256 of redacted text -> normalized
+    # skill sets). Never stores documents; profile evidence quotes are stripped
+    # before caching. Set EXTRACTION_CACHE=0 for the strict stateless stance.
+    "EXTRACTION_CACHE": env_bool("EXTRACTION_CACHE", True),
     "YOUTUBE_API_KEY": os.getenv("YOUTUBE_API_KEY", ""),
     "BRAVE_SEARCH_API_KEY": os.getenv("BRAVE_SEARCH_API_KEY", ""),
     "GITHUB_TOKEN": os.getenv("GITHUB_TOKEN", ""),
@@ -169,7 +177,10 @@ SKILLMESH = {
     "GITHUB_OAUTH_REDIRECT_URI": os.getenv("GITHUB_OAUTH_REDIRECT_URI", ""),
     "GITHUB_FREE_ANALYSES": int(os.getenv("GITHUB_FREE_ANALYSES", "1")),
     "LIVE_DISCOVERY": env_bool("LIVE_DISCOVERY", True),
-    "DISCOVERY_BUDGET_SECONDS": float(os.getenv("DISCOVERY_BUDGET_SECONDS", "25")),
+    # Live resource discovery must never dominate the analysis wait: cached
+    # resources render instantly, and anything still missing falls back to
+    # search links (and gets discovered by refresh_resources later).
+    "DISCOVERY_BUDGET_SECONDS": float(os.getenv("DISCOVERY_BUDGET_SECONDS", "6")),
     "SCRAPE_TIMEOUT": float(os.getenv("SCRAPE_TIMEOUT", "10")),
     "SCRAPE_MAX_BYTES": int(os.getenv("SCRAPE_MAX_BYTES", str(3 * 1024 * 1024))),
     "SCRAPE_USER_AGENT": os.getenv("SCRAPE_USER_AGENT", "SkillMeshBot/0.1 (+job-skill-analysis)"),
