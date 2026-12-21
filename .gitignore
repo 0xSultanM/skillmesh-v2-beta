@@ -61,3 +61,10 @@ htmlcov/
 # Vercel
 .vercel
 .env*
+
+# Dependencies (never commit)
+node_modules/
+
+# macOS artifacts
+__MACOSX/
+._*
