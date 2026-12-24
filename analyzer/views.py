@@ -17,7 +17,7 @@ from django.views.decorators.http import require_GET, require_POST
 
 from resources.service import grouped_resources
 
-from . import extraction, github, github_auth, roadmap, scoring
+from . import extraction, github, github_auth, multi, roadmap, scoring
 from .documents import DocumentError, extract_text
 from .jobpage import LoginRequired, NoJobFound, extract_job_page
 from .llm import llm_configured
@@ -198,6 +198,37 @@ def _clean_skill_list(items, with_strength=False) -> list[dict]:
     return out[:80]
 
 
+def _as_int(v, lo, hi, default):
+    try:
+        return max(lo, min(hi, int(v)))
+    except (TypeError, ValueError):
+        return default
+
+
+def _clean_job(job_in: dict) -> dict:
+    return {
+        "title": str(job_in.get("title") or "")[:200],
+        "company": str(job_in.get("company") or "")[:200],
+        "seniority": str(job_in.get("seniority") or "unknown"),
+        "years_required": _as_int(job_in.get("years_required"), 0, 30, 0),
+        "education": str(job_in.get("education") or ""),
+        "domain": str(job_in.get("domain") or "")[:100],
+        "hard_requirements": [str(h)[:250] for h in (job_in.get("hard_requirements") or [])][:10],
+        "required": _clean_skill_list(job_in.get("required")),
+        "preferred": _clean_skill_list(job_in.get("preferred")),
+    }
+
+
+def _clean_profile(prof_in: dict) -> dict:
+    return {
+        "seniority": str(prof_in.get("seniority") or "unknown"),
+        "years_experience": _as_int(prof_in.get("years_experience"), 0, 50, 0),
+        "education": str(prof_in.get("education") or ""),
+        "domains": [str(d)[:80] for d in (prof_in.get("domains") or [])][:10],
+        "skills": _clean_skill_list(prof_in.get("skills"), with_strength=True),
+    }
+
+
 @require_POST
 @rate_limit("analyze", per_minute=20)
 def analyze(request):
@@ -214,32 +245,10 @@ def analyze(request):
     if not isinstance(job_in, dict) or not isinstance(prof_in, dict):
         return error("bad_request", "job and profile must be objects.")
 
-    def as_int(v, lo, hi, default):
-        try:
-            return max(lo, min(hi, int(v)))
-        except (TypeError, ValueError):
-            return default
-
-    job = {
-        "title": str(job_in.get("title") or "")[:200],
-        "company": str(job_in.get("company") or "")[:200],
-        "seniority": str(job_in.get("seniority") or "unknown"),
-        "years_required": as_int(job_in.get("years_required"), 0, 30, 0),
-        "education": str(job_in.get("education") or ""),
-        "domain": str(job_in.get("domain") or "")[:100],
-        "hard_requirements": [str(h)[:250] for h in (job_in.get("hard_requirements") or [])][:10],
-        "required": _clean_skill_list(job_in.get("required")),
-        "preferred": _clean_skill_list(job_in.get("preferred")),
-    }
-    profile = {
-        "seniority": str(prof_in.get("seniority") or "unknown"),
-        "years_experience": as_int(prof_in.get("years_experience"), 0, 50, 0),
-        "education": str(prof_in.get("education") or ""),
-        "domains": [str(d)[:80] for d in (prof_in.get("domains") or [])][:10],
-        "skills": _clean_skill_list(prof_in.get("skills"), with_strength=True),
-    }
+    job = _clean_job(job_in)
     if not job["required"] and not job["preferred"]:
         return error("no_skills", "The job has no skills to compare against.")
+    profile = _clean_profile(prof_in)
 
     for s in profile["skills"]:
         s["sources"] = ["resume"]
@@ -248,7 +257,7 @@ def analyze(request):
     raw_gh = {str(it.get("slug")): it for it in (gh_in.get("skills") or []) if isinstance(it, dict)} if isinstance(gh_in, dict) else {}
     by_slug = {s["slug"]: s for s in profile["skills"]}
     for g in gh_skills:
-        level = as_int((raw_gh.get(g["slug"]) or {}).get("level"), 0, 95, 50)
+        level = _as_int((raw_gh.get(g["slug"]) or {}).get("level"), 0, 95, 50)
         if g["slug"] in by_slug:
             held = by_slug[g["slug"]]
             held["sources"].append("github")
@@ -259,7 +268,7 @@ def analyze(request):
             profile["skills"].append({**g, "strength": "applied", "sources": ["github"],
                                       "github_level": level, "github_evidence": g["evidence"]})
 
-    hours = as_int(data.get("hours_per_week"), 1, 60, 10)
+    hours = _as_int(data.get("hours_per_week"), 1, 60, 10)
     include_pref = bool(data.get("include_preferred", True))
 
     t0 = time.monotonic()
@@ -282,6 +291,48 @@ def analyze(request):
                          "timings": {"score_ms": int((t_score - t0) * 1000),
                                      "roadmap_ms": int((t_done - t_score) * 1000),
                                      "total_ms": int((t_done - t0) * 1000)}})
+
+
+@require_POST
+@rate_limit("multi", per_minute=8)
+def analyze_multi(request):
+    """
+    ``{"jobs": [job, ...], "profile": {...}, "hours_per_week": 8, "include_preferred": true}``
+    -> market demand across the postings + one market-weighted roadmap.
+    Jobs are the same objects the parse endpoint returns (user-editable).
+    """
+    try:
+        data = _json_body(request)
+    except ValueError as exc:
+        return error("bad_request", str(exc))
+    jobs_in, prof_in = data.get("jobs"), data.get("profile") or {}
+    if not isinstance(jobs_in, list) or not jobs_in:
+        return error("bad_request", "Add at least one job.")
+    if len(jobs_in) > multi.MAX_JOBS:
+        return error("too_many_jobs", f"Analyze up to {multi.MAX_JOBS} jobs at once.", 422)
+    if not isinstance(prof_in, dict):
+        return error("bad_request", "profile must be an object.")
+
+    jobs = [_clean_job(j) for j in jobs_in if isinstance(j, dict)]
+    jobs = [j for j in jobs if j["required"] or j["preferred"]]
+    if not jobs:
+        return error("no_skills", "None of the jobs had skills to compare against.", 422)
+
+    profile = _clean_profile(prof_in)
+    hours = _as_int(data.get("hours_per_week"), 1, 60, 10)
+    include_pref = bool(data.get("include_preferred", True))
+
+    t0 = time.monotonic()
+    deadline = time.monotonic() + settings.SKILLMESH.get("DISCOVERY_BUDGET_SECONDS", 6)
+
+    def lookup(step):
+        live = None if time.monotonic() < deadline else False
+        return grouped_resources(step["slug"], step["name"], allow_live=live)
+
+    result = multi.aggregate_multi(jobs, profile, hours_per_week=hours,
+                                   include_preferred=include_pref, resource_lookup=lookup)
+    result["timings"] = {"total_ms": int((time.monotonic() - t0) * 1000)}
+    return JsonResponse(result)
 
 
 @require_POST

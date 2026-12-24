@@ -11,5 +11,6 @@ urlpatterns = [
     path("github/status/", github_auth.status, name="api-github-status"),
     path("reader/", views.reader, name="api-reader"),
     path("analyze/", views.analyze, name="api-analyze"),
+    path("analyze/multi/", views.analyze_multi, name="api-analyze-multi"),
     path("roadmap/pdf/", views.roadmap_pdf, name="api-roadmap-pdf"),
 ]

@@ -8,7 +8,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
 from django.test import Client, SimpleTestCase, TestCase, override_settings
 
-from analyzer import github, heuristics, jobpage, net, roadmap, scoring
+from analyzer import github, heuristics, jobpage, multi, net, roadmap, scoring
 from analyzer.extraction import normalize_job, normalize_profile
 from analyzer.privacy import redact_pii
 from taxonomy.normalizer import get_index, invalidate_index
@@ -187,6 +187,60 @@ class RoadmapTests(SimpleTestCase):
             self.assertIn("gain_per_hour", s)
         rates = [s["gain_per_hour"] for s in steps if s["priority"] == "required"]
         self.assertEqual(rates, sorted(rates, reverse=True))
+
+
+class MultiJobTests(SimpleTestCase):
+    def setUp(self):
+        invalidate_index()
+
+    def _profile(self, *skills):
+        return {"skills": [{"slug": s, "name": s.title(), "strength": "applied"} for s in skills]}
+
+    def test_demand_counts_skill_once_per_job(self):
+        jobs = [
+            {"required": [{"slug": "python", "name": "Python"},
+                          {"slug": "docker", "name": "Docker"},
+                          {"slug": "docker", "name": "Docker"}],
+             "preferred": []},
+            {"required": [{"slug": "python", "name": "Python"}],
+             "preferred": [{"slug": "docker", "name": "Docker"}]},
+        ]
+        out = multi.aggregate_multi(jobs, self._profile("python"))
+        by = {d["slug"]: d for d in out["demand"]}
+        self.assertEqual(by["python"]["asked_in"], 2)
+        self.assertTrue(by["python"]["has"])
+        self.assertEqual(by["docker"]["asked_in"], 2)          # once per posting
+        self.assertEqual(by["docker"]["required_count"], 1)    # required wins
+        self.assertEqual(by["docker"]["preferred_count"], 1)
+        self.assertFalse(by["docker"]["has"])
+        self.assertEqual(out["job_count"], 2)
+
+    def test_aggregated_gain_is_sum_over_jobs_divided_by_jobs(self):
+        jobs = [
+            {"required": [{"slug": "docker", "name": "Docker"}], "preferred": []},
+            {"required": [], "preferred": [{"slug": "docker", "name": "Docker"}]},
+        ]
+        out = multi.aggregate_multi(jobs, self._profile("python"))
+        steps = {s["slug"]: s for p in out["roadmap"]["phases"] for s in p["steps"]}
+        self.assertIn("docker", steps)
+        # required 0.55*100 = 55, preferred 0.15*100 = 15 -> (55+15)/2 = 35
+        self.assertAlmostEqual(steps["docker"]["score_gain"], 35.0, places=1)
+        self.assertEqual(steps["docker"]["asked_in"], 2)
+        self.assertEqual(steps["docker"]["jobs_total"], 2)
+        self.assertGreater(steps["docker"]["gain_per_hour"], 0.0)
+
+    def test_fully_evidenced_skill_produces_no_step(self):
+        jobs = [{"required": [{"slug": "python", "name": "Python"}], "preferred": []},
+                {"required": [{"slug": "python", "name": "Python"}], "preferred": []}]
+        out = multi.aggregate_multi(jobs, self._profile("python"))
+        steps = {s["slug"]: s for p in out["roadmap"]["phases"] for s in p["steps"]}
+        self.assertNotIn("python", steps)
+        by = {d["slug"]: d for d in out["demand"]}
+        self.assertTrue(by["python"]["has"])
+
+    def test_requires_at_least_one_job(self):
+        with self.assertRaises(ValueError):
+            multi.aggregate_multi([], self._profile("python"))
 
 
 class PrivacyTests(SimpleTestCase):

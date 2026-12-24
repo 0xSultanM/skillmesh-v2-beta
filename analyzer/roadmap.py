@@ -72,7 +72,9 @@ def _held(profile: dict) -> set[str]:
     return held
 
 
-def build_steps(score_result: dict, profile: dict, include_preferred: bool = True) -> list[dict]:
+def build_steps(score_result: dict, profile: dict, include_preferred: bool = True,
+                gain_override: dict[str, float] | None = None,
+                step_meta: dict[str, dict] | None = None) -> list[dict]:
     held = _held(profile)
     steps: dict[str, dict] = {}
 
@@ -82,12 +84,17 @@ def build_steps(score_result: dict, profile: dict, include_preferred: bool = Tru
         gain = (1 - credit) x component weight x 100, where credit is the
         coverage already evidenced (0 for missing, up to 0.85 for partial).
         Foundations earn no direct points (they unlock the skills that do).
+        `gain_override` lets multi-job analysis supply a market-weighted gain
+        (sum across postings divided by the number of postings).
         """
-        weight = WEIGHTS.get(kind, 0.0)
-        if credit is None or kind == "foundation":
-            gain = 0.0
+        if gain_override is not None and step["slug"] in gain_override:
+            gain = max(0.0, float(gain_override[step["slug"]]))
         else:
-            gain = max(0.0, (1.0 - float(credit)) * weight * 100.0)
+            weight = WEIGHTS.get(kind, 0.0)
+            if credit is None or kind == "foundation":
+                gain = 0.0
+            else:
+                gain = max(0.0, (1.0 - float(credit)) * weight * 100.0)
         step["score_gain"] = round(gain, 1)
         hours = step.get("hours") or 1
         step["gain_per_hour"] = round(gain / hours, 2)
@@ -109,6 +116,8 @@ def build_steps(score_result: dict, profile: dict, include_preferred: bool = Tru
             "slug": slug, "name": info.name if info else name, "category": info.category if info else "other",
             "priority": priority, "reason": reason, "hours": hours, "partial": partial, "via": via,
         }
+        if step_meta:
+            steps[slug].update(step_meta.get(slug) or {})
         _apply_gain(steps[slug], priority, credit)
         # Pull in missing prerequisites first.
         for p in (info.prerequisites if info else []):
@@ -199,8 +208,11 @@ def phases(steps: list[dict]) -> list[dict]:
 
 
 def build_roadmap(score_result: dict, profile: dict, hours_per_week: float = 10,
-                  include_preferred: bool = True, resource_lookup=None) -> dict:
-    steps = build_steps(score_result, profile, include_preferred)
+                  include_preferred: bool = True, resource_lookup=None,
+                  gain_override: dict[str, float] | None = None,
+                  step_meta: dict[str, dict] | None = None) -> dict:
+    steps = build_steps(score_result, profile, include_preferred,
+                        gain_override=gain_override, step_meta=step_meta)
     schedule(steps, hours_per_week)
     for s in steps:
         s["difficulty"] = difficulty(s)
