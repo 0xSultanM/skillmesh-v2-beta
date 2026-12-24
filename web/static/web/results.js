@@ -17,6 +17,7 @@
         window.SM.renderMultiResults(data);
       } else if (window.SM && typeof window.SM.renderResultsPage === "function") {
         window.SM.renderResultsPage(data);
+        if (window.SM.enrichResults) window.SM.enrichResults(data);
       } else {
         console.error("Results renderer not available");
       }

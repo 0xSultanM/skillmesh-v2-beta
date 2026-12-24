@@ -275,13 +275,11 @@ def analyze(request):
     report = scoring.score(job, profile)
     t_score = time.monotonic()
 
-    # Live discovery for uncached skills gets a time budget; later steps fall back to
-    # search links (and are discovered on the next analysis or by `refresh_resources`).
-    deadline = time.monotonic() + settings.SKILLMESH.get("DISCOVERY_BUDGET_SECONDS", 6)
-
+    # Score view stays instant: resources come from the cache (or labelled
+    # search links). Live discovery is a separate /api/analyze/enrich/ call
+    # made after the results render.
     def lookup(step):
-        live = None if time.monotonic() < deadline else False
-        return grouped_resources(step["slug"], step["name"], allow_live=live)
+        return grouped_resources(step["slug"], step["name"], allow_live=False)
 
     plan = roadmap.build_roadmap(report, profile, hours_per_week=hours,
                                  include_preferred=include_pref, resource_lookup=lookup)
@@ -323,16 +321,51 @@ def analyze_multi(request):
     include_pref = bool(data.get("include_preferred", True))
 
     t0 = time.monotonic()
-    deadline = time.monotonic() + settings.SKILLMESH.get("DISCOVERY_BUDGET_SECONDS", 6)
 
+    # Same rule as /api/analyze/: cache-only here, live discovery in enrich.
     def lookup(step):
-        live = None if time.monotonic() < deadline else False
-        return grouped_resources(step["slug"], step["name"], allow_live=live)
+        return grouped_resources(step["slug"], step["name"], allow_live=False)
 
     result = multi.aggregate_multi(jobs, profile, hours_per_week=hours,
                                    include_preferred=include_pref, resource_lookup=lookup)
     result["timings"] = {"total_ms": int((time.monotonic() - t0) * 1000)}
     return JsonResponse(result)
+
+
+@require_POST
+@rate_limit("enrich", per_minute=20)
+def analyze_enrich(request):
+    """
+    ``{"steps": [{"slug": "...", "name": "..."}, ...]}`` (max 60)
+    -> ``{"resources": {slug: {"video": [...], "content": [...]}}}``
+
+    Runs after the score page is already visible, so live YouTube/web discovery
+    (the slow part) never delays the analysis result.
+    """
+    try:
+        data = _json_body(request)
+    except ValueError as exc:
+        return error("bad_request", str(exc))
+    steps = data.get("steps")
+    if not isinstance(steps, list) or not steps:
+        return error("bad_request", "steps must be a non-empty list.")
+
+    t0 = time.monotonic()
+    deadline = time.monotonic() + settings.SKILLMESH.get("DISCOVERY_BUDGET_SECONDS", 6)
+    resources: dict[str, dict] = {}
+    for item in steps[:60]:
+        if not isinstance(item, dict):
+            continue
+        slug = str(item.get("slug") or "").strip()
+        if not slug:
+            continue
+        name = str(item.get("name") or "")[:120]
+        live = None if time.monotonic() < deadline else False
+        resources[slug] = grouped_resources(slug, name, allow_live=live)
+    return JsonResponse({
+        "resources": resources,
+        "timings": {"total_ms": int((time.monotonic() - t0) * 1000)},
+    })
 
 
 @require_POST

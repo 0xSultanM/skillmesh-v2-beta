@@ -777,6 +777,23 @@
     $("#printReportBtn")?.addEventListener("click", () => window.print());
   }
 
+  /* Live resource discovery, after the score is already on screen. */
+  async function enrichResults(data) {
+    const steps = (data.roadmap && data.roadmap.phases || []).flatMap(p => p.steps || []);
+    if (!steps.length) return;
+    try {
+      const res = await post("/api/analyze/enrich/", {
+        json: { steps: steps.map(s => ({ slug: s.slug, name: s.name })) },
+      });
+      const map = (res && res.resources) || {};
+      steps.forEach(s => { if (map[s.slug]) s.resources = map[s.slug]; });
+    } catch (e) {
+      /* keep the cache/search-link fallback already rendered */
+    }
+  }
+
+  window.SM.enrichResults = enrichResults;
+
   window.SM.renderMultiResults = renderMultiResultsPage;
 
   // ---------- init ----------

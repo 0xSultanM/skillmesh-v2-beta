@@ -12,5 +12,6 @@ urlpatterns = [
     path("reader/", views.reader, name="api-reader"),
     path("analyze/", views.analyze, name="api-analyze"),
     path("analyze/multi/", views.analyze_multi, name="api-analyze-multi"),
+    path("analyze/enrich/", views.analyze_enrich, name="api-analyze-enrich"),
     path("roadmap/pdf/", views.roadmap_pdf, name="api-roadmap-pdf"),
 ]
