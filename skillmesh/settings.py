@@ -209,4 +209,5 @@ SKILLMESH = {
     "SCRAPE_MAX_BYTES": int(os.getenv("SCRAPE_MAX_BYTES", str(3 * 1024 * 1024))),
     "SCRAPE_USER_AGENT": os.getenv("SCRAPE_USER_AGENT", "SkillMeshBot/0.1 (+job-skill-analysis)"),
     "RATE_LIMIT_PER_MIN": int(os.getenv("RATE_LIMIT_PER_MIN", "20")),
+    "QUIZ_RETRY_SECONDS": int(os.getenv("QUIZ_RETRY_SECONDS", "60")),
 }

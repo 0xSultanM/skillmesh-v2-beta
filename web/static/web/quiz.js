@@ -8,6 +8,7 @@
   const slug = app.dataset.slug;
   const name = app.dataset.name || slug;
   const TOKEN_KEY = "quizToken";
+  let timer = null;
 
   function token() {
     let t = store.get(TOKEN_KEY);
@@ -28,13 +29,39 @@
     store.set("verified", map);
   }
 
+  function stopTimer() {
+    if (timer) { clearInterval(timer); timer = null; }
+  }
+
   function backActions() {
     return h("div", { class: "quiz-actions" },
       h("a", { class: "btn", href: "/app/", text: "Back to the analyzer" }),
     );
   }
 
+  function countdownButton(label, seconds, onReady) {
+    const value = h("b", { class: "quiz-countdown" });
+    const btn = h("button", { class: "btn primary", type: "button", text: label, disabled: true });
+    let left = Math.max(0, Math.round(seconds));
+    const paint = () => {
+      value.textContent = left > 0 ? `${left}s` : "ready";
+      btn.disabled = left > 0;
+    };
+    paint();
+    stopTimer();
+    timer = setInterval(() => {
+      left -= 1;
+      paint();
+      if (left <= 0) {
+        stopTimer();
+        btn.onclick = onReady;
+      }
+    }, 1000);
+    return h("div", null, h("p", { class: "quiz-sub", text: "A fresh attempt opens in " }, value), btn);
+  }
+
   function renderUnavailable(message) {
+    stopTimer();
     app.replaceChildren(
       h("div", { class: "quiz-result" },
         h("h1", { class: "quiz-title", text: `Verify ${name}` }),
@@ -45,6 +72,7 @@
   }
 
   function renderPassed(res) {
+    stopTimer();
     app.replaceChildren(
       h("div", { class: "quiz-result" },
         h("span", { class: "stamp-verified-badge", text: "VERIFIED" }),
@@ -59,11 +87,22 @@
     );
   }
 
+  function renderCooldown(seconds) {
+    app.replaceChildren(
+      h("div", { class: "quiz-result" },
+        h("h1", { class: "quiz-title", text: "One moment — a short cooldown is active" }),
+        h("p", { class: "quiz-sub", text: `Your last attempt on ${name} did not pass. The cooldown protects the question bank from brute force; a fresh set of questions opens shortly.` }),
+        countdownButton("Try again", seconds, init),
+        backActions(),
+      ),
+    );
+  }
+
   function renderFailed(res) {
     app.replaceChildren(
       h("div", { class: "quiz-result" },
         h("h1", { class: "quiz-title", text: "Not verified yet" }),
-        h("p", { class: "quiz-sub", text: `Score ${res.score}% · pass mark is 70%. A retry opens after a 10-minute cooldown.` }),
+        h("p", { class: "quiz-sub", text: `Score ${res.score}% · pass mark is 70%. Review the misses below, then try a new set.` }),
         res.missed && res.missed.length
           ? h("div", { class: "quiz-missed" },
               h("h2", { class: "quiz-missed-title", text: "Review these" }),
@@ -73,12 +112,14 @@
               ))),
             )
           : null,
+        countdownButton("Try a new set", res.retry_after || 60, init),
         backActions(),
       ),
     );
   }
 
   function renderQuiz(data) {
+    stopTimer();
     const form = h("form", { class: "quiz-form" },
       h("div", { class: "quiz-head" },
         h("h1", { class: "quiz-title", text: `Verify ${data.skill.name}` }),
@@ -118,7 +159,9 @@
         const res = await post(`/api/quiz/${encodeURIComponent(slug)}/submit/`, {
           json: { token: token(), answers },
         });
-        if (res && (res.passed || res.already_verified)) {
+        if (res && res.cooldown) {
+          renderCooldown(res.retry_after || 60);
+        } else if (res && (res.passed || res.already_verified)) {
           markVerified(res.verified_level || 70);
           renderPassed(res);
         } else {
@@ -145,10 +188,14 @@
     } catch (e) { /* fall through to a fresh attempt */ }
 
     try {
-      const res = await fetch(`/api/quiz/${encodeURIComponent(slug)}/`);
+      const res = await fetch(`/api/quiz/${encodeURIComponent(slug)}/?token=${encodeURIComponent(token())}`);
       const data = await res.json();
       if (!res.ok || data.error) {
         renderUnavailable(data.error && data.error.message);
+        return;
+      }
+      if (data.cooldown) {
+        renderCooldown(data.retry_after || 60);
         return;
       }
       renderQuiz(data);
