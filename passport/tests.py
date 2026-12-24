@@ -1,0 +1,85 @@
+import hashlib
+import io
+import json
+
+from django.core.management import call_command
+from django.test import Client, TestCase
+
+from analyzer.models import QuizAttempt
+from passport.models import Passport
+from taxonomy.models import Skill
+
+TOKEN = "owner-token-1234567890"
+WRONG = "intruder-token-12345"
+
+
+def th(value: str) -> str:
+    return hashlib.sha256(value.encode("utf-8")).hexdigest()
+
+
+class PassportTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        call_command("seed_taxonomy", stdout=io.StringIO())
+        call_command("seed_quiz", stdout=io.StringIO())
+
+    def setUp(self):
+        self.c = Client()
+        QuizAttempt.objects.create(skill=Skill.objects.get(slug="python"), token_hash=th(TOKEN),
+                                   score=100, passed=True)
+        QuizAttempt.objects.create(skill=Skill.objects.get(slug="docker"), token_hash=th(TOKEN),
+                                   score=80, passed=True)
+
+    def post(self, url, payload):
+        return self.c.post(url, data=json.dumps(payload), content_type="application/json")
+
+    def create(self, **extra):
+        return self.post("/api/passport/create/", {"token": TOKEN, **extra})
+
+    def test_create_publishes_only_passed_skills(self):
+        r = self.create(display_name="Sultan M.")
+        self.assertEqual(r.status_code, 200)
+        data = r.json()
+        self.assertEqual(len(data["skills"]), 2)
+        self.assertTrue(data["url"].startswith("/p/"))
+        page = self.c.get(data["url"])
+        self.assertEqual(page.status_code, 200)
+        body = page.content.decode()
+        for needle in ("Python", "Docker", "VERIFIED", "Sultan M."):
+            self.assertIn(needle, body)
+
+    def test_client_cannot_inject_skills(self):
+        forged = self.post("/api/passport/create/", {
+            "token": WRONG, "skills": [{"slug": "python", "level": 99}],
+        })
+        self.assertEqual(forged.status_code, 422)
+        self.assertEqual(Passport.objects.count(), 0)
+
+    def test_creation_is_idempotent_and_refreshes_skills(self):
+        first = self.create().json()
+        QuizAttempt.objects.create(skill=Skill.objects.get(slug="sql"), token_hash=th(TOKEN),
+                                   score=100, passed=True)
+        second = self.create().json()
+        self.assertEqual(first["public_id"], second["public_id"])
+        self.assertEqual(len(second["skills"]), 3)
+        self.assertEqual(Passport.objects.count(), 1)
+
+    def test_revoke_requires_owner_and_hides_the_page(self):
+        pid = self.create().json()["public_id"]
+        self.assertEqual(self.post(f"/api/passport/{pid}/revoke/", {"token": WRONG}).status_code, 403)
+        self.assertEqual(self.post(f"/api/passport/{pid}/revoke/", {"token": TOKEN}).status_code, 200)
+        self.assertEqual(self.c.get(f"/p/{pid}/").status_code, 404)
+        self.assertEqual(self.c.get(f"/api/passport/{pid}/").status_code, 404)
+
+    def test_anonymous_page_is_noindex_and_has_no_identity(self):
+        pid = self.create().json()["public_id"]
+        body = self.c.get(f"/p/{pid}/").content.decode()
+        self.assertIn('content="noindex"', body)
+        self.assertNotIn("Identity", body.split("<h1")[0])  # header does not leak identity wording
+
+    def test_lookup_returns_owner_passport_only(self):
+        pid = self.create().json()["public_id"]
+        own = self.c.get(f"/api/passport/lookup/?token={TOKEN}").json()
+        self.assertEqual(own["passport"]["public_id"], pid)
+        other = self.c.get(f"/api/passport/lookup/?token={WRONG}").json()
+        self.assertIsNone(other["passport"])

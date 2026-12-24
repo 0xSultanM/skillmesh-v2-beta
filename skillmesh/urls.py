@@ -5,10 +5,13 @@ from django.urls import include, path
 from django.views.static import serve as static_serve
 
 from analyzer import github_auth
+from passport import views as passport_views
 
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("api/", include("analyzer.urls")),
+    path("api/passport/", include("passport.urls")),
+    path("p/<str:public_id>/", passport_views.public_passport, name="passport-public"),
     path("auth/github/login/", github_auth.login, name="github-login"),
     path("auth/github/callback/", github_auth.callback, name="github-callback"),
     path("auth/github/logout/", github_auth.logout, name="github-logout"),

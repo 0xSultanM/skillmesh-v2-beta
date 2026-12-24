@@ -14,6 +14,7 @@ urlpatterns = [
     # application
     path("app/", views.index, name="index"),
     path("quiz/<slug:slug>/", views.quiz, name="quiz"),
+    path("passport/", views.passport_page, name="passport"),
     path("result/", views.result, name="result"),
     path("tutmesh/", views.tutmesh, name="tutmesh"),
     path("history/", views.history, name="history"),

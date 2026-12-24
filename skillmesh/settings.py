@@ -45,6 +45,7 @@ INSTALLED_APPS = [
     "analyzer",
     "web",
     "docs",
+    "passport",
 ]
 
 MIDDLEWARE = [

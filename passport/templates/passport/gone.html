@@ -1,0 +1,14 @@
+{% extends "web/site/base.html" %}
+
+{% block title %}Proof link unavailable — SkillMesh AI{% endblock %}
+{% block extra_head %}<meta name="robots" content="noindex">{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div class="wrap">
+    <h1>This proof link is no longer available</h1>
+    <p class="lead" style="margin-top:16px">The owner may have revoked it, or the address is incorrect. SkillMesh proof links can be revoked at any time.</p>
+    <div class="cta-row"><a class="btn btn-primary" href="{% url 'home' %}">Back to SkillMesh</a></div>
+  </div>
+</div>
+{% endblock %}

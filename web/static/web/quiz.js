@@ -53,7 +53,7 @@
         h("p", { class: "quiz-note", text: "Passed assessments are merged into every analysis as a verified source, and appear as brass stamps on your roadmap cards." }),
         h("div", { class: "quiz-actions" },
           h("a", { class: "btn primary", href: "/app/", text: "Analyze with this evidence" }),
-          h("a", { class: "btn", href: "/app/", text: "Back to the analyzer" }),
+          h("a", { class: "btn", href: "/passport/", text: "Create my proof link" }),
         ),
       ),
     );
