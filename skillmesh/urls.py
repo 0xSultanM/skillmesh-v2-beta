@@ -11,6 +11,8 @@ urlpatterns = [
     path("admin/", admin.site.urls),
     path("api/", include("analyzer.urls")),
     path("api/passport/", include("passport.urls")),
+    path("api/screening/", passport_views.screening_api, name="screening-api"),
+    path("screening/", passport_views.screening_page, name="screening"),
     path("p/<str:public_id>/", passport_views.public_passport, name="passport-public"),
     path("auth/github/login/", github_auth.login, name="github-login"),
     path("auth/github/callback/", github_auth.callback, name="github-callback"),

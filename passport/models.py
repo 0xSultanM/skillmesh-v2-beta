@@ -25,6 +25,9 @@ class Passport(models.Model):
     headline = models.CharField(max_length=120, blank=True)
     skills = models.JSONField(default=list)  # [{slug, name, level, verified_at}]
     revoked = models.BooleanField(default=False)
+    # Blind screening: opt-in only, and the board never receives the name.
+    discoverable = models.BooleanField(default=False)
+    screening_id = models.CharField(max_length=32, unique=True, null=True, blank=True, editable=False)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

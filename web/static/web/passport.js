@@ -4,6 +4,7 @@
   const { $, store, post, toast } = window.SM;
   const form = $("#passportForm");
   if (!form) return;
+  let current = null;
 
   function token() {
     let t = store.get("quizToken");
@@ -17,6 +18,8 @@
   }
 
   function showPassport(p) {
+    current = p;
+    $("#ppDiscoverable").checked = !!p.discoverable;
     $("#ppUrl").textContent = new URL(p.url, window.location.origin).href;
     $("#ppOpen").href = p.url;
     $("#passportResult").hidden = false;
@@ -83,6 +86,24 @@
       toast("Link revoked.");
     } catch (err) {
       toast(err.message || "Could not revoke the link.", true);
+    }
+  });
+
+  $("#ppDiscoverable")?.addEventListener("change", async (e) => {
+    if (!current) {
+      e.target.checked = false;
+      toast("Create your proof link first.", true);
+      return;
+    }
+    try {
+      const res = await post("/api/passport/discoverable/", {
+        json: { token: token(), discoverable: e.target.checked },
+      });
+      current.discoverable = !!res.discoverable;
+      toast(res.discoverable ? "Listed in blind screening." : "Removed from blind screening.");
+    } catch (err) {
+      e.target.checked = !e.target.checked;
+      toast(err.message || "Could not update blind screening.", true);
     }
   });
 

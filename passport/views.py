@@ -7,7 +7,7 @@ from django.views.decorators.http import require_GET, require_POST
 from analyzer.models import QuizAttempt
 from analyzer.ratelimit import rate_limit
 
-from .models import Passport
+from .models import Passport, new_public_id
 
 VERIFIED_FLOOR = 70  # Option A: a pass guarantees "verified at 70+"
 MIN_TOKEN_LEN = 16
@@ -35,12 +35,19 @@ def _verified_skills(owner_hash: str) -> list[dict]:
     return sorted(seen.values(), key=lambda s: s["name"].lower())
 
 
+def _ensure_screening_id(passport: Passport) -> None:
+    if not passport.screening_id:
+        passport.screening_id = new_public_id()
+        passport.save(update_fields=["screening_id"])
+
+
 def _payload(passport: Passport) -> dict:
     return {
         "public_id": passport.public_id,
         "display_name": passport.display_name,
         "headline": passport.headline,
         "skills": passport.skills,
+        "discoverable": passport.discoverable,
         "updated_at": passport.updated_at.isoformat(),
         "url": f"/p/{passport.public_id}/",
     }
@@ -87,6 +94,7 @@ def create_or_update(request):
             "revoked": False,
         },
     )
+    _ensure_screening_id(passport)
     return JsonResponse(_payload(passport))
 
 
@@ -134,7 +142,76 @@ def revoke(request, public_id: str):
     return JsonResponse({"revoked": True})
 
 
-# --- public page -------------------------------------------------------------
+@require_POST
+@rate_limit("passport_discoverable", per_minute=20)
+def set_discoverable(request):
+    """Opt in/out of the blind screening board. The owner token is required."""
+    import json
+
+    try:
+        data = json.loads(request.body or b"{}")
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        return JsonResponse({"error": {"code": "bad_request", "message": "Invalid JSON body."}}, status=400)
+    token = str(data.get("token") or "")
+    if len(token) < MIN_TOKEN_LEN:
+        return JsonResponse({"error": {"code": "bad_request", "message": "A client token is required."}}, status=422)
+
+    passport = Passport.objects.filter(owner_hash=_token_hash(token)).first()
+    if not passport:
+        return JsonResponse({"error": {"code": "not_found", "message": "Create a proof link first."}}, status=404)
+    _ensure_screening_id(passport)
+    passport.discoverable = bool(data.get("discoverable"))
+    passport.save(update_fields=["discoverable", "updated_at"])
+    return JsonResponse({"discoverable": passport.discoverable})
+
+
+def _screening_rows(skill: str | None):
+    """Discoverable passports, identity-free, ranked by verified skill count."""
+    entries = []
+    for p in Passport.objects.filter(revoked=False, discoverable=True):
+        skills = p.skills or []
+        if skill and not any(s.get("slug") == skill for s in skills):
+            continue
+        if skill:  # matched skill first, for readability
+            skills = [s for s in skills if s.get("slug") == skill] + \
+                     [s for s in skills if s.get("slug") != skill]
+        entries.append({
+            "id": p.screening_id,
+            "skills": [{"name": s.get("name"), "slug": s.get("slug"), "level": s.get("level")} for s in skills],
+            "count": len(p.skills or []),
+            "headline": p.headline,
+            "updated_at": p.updated_at.date().isoformat(),
+        })
+    entries.sort(key=lambda e: -e["count"])
+    return entries
+
+
+def screening_page(request):
+    skill = str(request.GET.get("skill") or "").strip()[:60] or None
+    entries = _screening_rows(skill)
+    # Top skills across the board, for the filter chips.
+    counts: dict[str, dict] = {}
+    for p in Passport.objects.filter(revoked=False, discoverable=True):
+        for s in p.skills or []:
+            slug = s.get("slug")
+            if not slug:
+                continue
+            row = counts.setdefault(slug, {"slug": slug, "name": s.get("name") or slug, "n": 0})
+            row["n"] += 1
+    top = sorted(counts.values(), key=lambda r: (-r["n"], r["name"].lower()))[:10]
+    return render(request, "passport/screening.html", {
+        "entries": entries,
+        "top_skills": top,
+        "active_skill": skill,
+    })
+
+
+@require_GET
+@rate_limit("screening", per_minute=60)
+def screening_api(request):
+    skill = str(request.GET.get("skill") or "").strip()[:60] or None
+    entries = _screening_rows(skill)
+    return JsonResponse({"entries": entries, "count": len(entries)})
 
 def public_passport(request, public_id: str):
     passport = Passport.objects.filter(public_id=public_id, revoked=False).first()

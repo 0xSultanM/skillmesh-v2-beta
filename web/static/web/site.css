@@ -1014,3 +1014,17 @@ p { margin: 0 0 14px; }
 
 
 
+
+/* blind screening board */
+.screening-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+.screening-card { display: flex; flex-direction: column; }
+.screening-top { display: flex; align-items: baseline; gap: 8px; margin-bottom: 6px; }
+.screening-count { font-family: var(--font-mono); font-weight: 600; font-size: 2rem; color: var(--teal); }
+.screening-headline { font-weight: 600; margin: 4px 0 12px; }
+@media (max-width: 880px) { .screening-grid { grid-template-columns: 1fr; } }
+
+/* opt-in toggle row */
+.toggle-row { display: flex; gap: 10px; align-items: flex-start; margin-top: 18px; cursor: pointer; }
+.toggle-row input { margin-top: 4px; accent-color: var(--teal); }
+.toggle-row b { font-size: 14.5px; }
+.toggle-row small { color: var(--text-2); }

@@ -1,0 +1,60 @@
+{% extends "web/site/base.html" %}
+
+{% block title %}Blind screening — verified skills, no names | SkillMesh AI{% endblock %}
+{% block description %}An opt-in talent board where every skill has passed a server-graded assessment. Names stay hidden until a candidate chooses to be contacted.{% endblock %}
+{% block extra_head %}<meta name="robots" content="noindex">{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div class="wrap">
+    <span class="stamp stamp-verified">BLIND SCREENING</span>
+    <h1 style="margin-top:16px">Verified skills, no names</h1>
+    <p class="lead" style="margin-top:16px">Every card below is built from passed assessments. Identity is withheld by design — candidates appear here only if they opted in, and their names are never sent to this page.</p>
+  </div>
+</div>
+
+<section class="section no-rule" style="padding-top:8px">
+  <div class="wrap">
+    {% if top_skills %}
+    <div class="chips" style="margin-bottom:24px">
+      <a class="chip" href="{% url 'screening' %}"{% if not active_skill %} style="border-color:var(--teal);color:var(--teal)"{% endif %}>All skills</a>
+      {% for t in top_skills %}
+      <a class="chip" href="{% url 'screening' %}?skill={{ t.slug }}"{% if active_skill == t.slug %} style="border-color:var(--teal);color:var(--teal)"{% endif %}>{{ t.name }} · {{ t.n }}</a>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    {% if entries %}
+    <div class="screening-grid">
+      {% for e in entries %}
+      <article class="card screening-card">
+        <div class="screening-top">
+          <span class="screening-count">{{ e.count }}</span>
+          <span class="micro">verified skill{{ e.count|pluralize }}</span>
+        </div>
+        {% if e.headline %}<p class="screening-headline">{{ e.headline }}</p>{% endif %}
+        <div class="chips">
+          {% for s in e.skills|slice:":8" %}
+          <span class="chip">{{ s.name }} · {{ s.level }}+</span>
+          {% endfor %}
+        </div>
+        <p class="micro" style="margin-top:14px">Updated {{ e.updated_at }} · identity withheld</p>
+        <a class="btn btn-secondary btn-sm" style="margin-top:14px" href="{% url 'verification' %}">Contact requests — pilot</a>
+      </article>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="card" style="max-width:560px">
+      <h4>No verified passports yet{% if active_skill %} for this skill{% endif %}</h4>
+      <p style="margin:8px 0 16px">The board fills as candidates pass assessments and opt in. Verified skills are the only requirement.</p>
+      <div class="cta-row" style="margin-top:0">
+        <a class="btn btn-primary" href="{% url 'quiz' slug='python' %}">Verify a skill</a>
+        <a class="btn btn-secondary" href="{% url 'passport' %}">Create a proof link</a>
+      </div>
+    </div>
+    {% endif %}
+
+    <p class="small" style="margin-top:28px; max-width:720px">How this stays blind: the board is generated server-side from opt-in passports, and the response never includes a display name, proof link, resume, or contact detail. Opting out removes a candidate immediately.</p>
+  </div>
+</section>
+{% endblock %}

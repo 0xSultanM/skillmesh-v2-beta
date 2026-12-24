@@ -83,3 +83,31 @@ class PassportTests(TestCase):
         self.assertEqual(own["passport"]["public_id"], pid)
         other = self.c.get(f"/api/passport/lookup/?token={WRONG}").json()
         self.assertIsNone(other["passport"])
+
+    def test_screening_requires_opt_in_and_masks_identity(self):
+        pid = self.create(display_name="Sultan M.").json()["public_id"]
+        self.assertEqual(self.c.get("/api/screening/").json()["count"], 0)
+        r = self.post("/api/passport/discoverable/", {"token": TOKEN, "discoverable": True})
+        self.assertEqual(r.status_code, 200)
+        data = self.c.get("/api/screening/").json()
+        self.assertEqual(data["count"], 1)
+        entry = data["entries"][0]
+        self.assertNotIn("display_name", entry)
+        self.assertNotEqual(entry["id"], pid)  # opaque screening id, not the proof link id
+        page = self.c.get("/screening/").content.decode()
+        self.assertIn("Python", page)
+        self.assertNotIn("Sultan M.", page)
+        self.post(f"/api/passport/{pid}/revoke/", {"token": TOKEN})
+        self.assertEqual(self.c.get("/api/screening/").json()["count"], 0)
+
+    def test_screening_skill_filter(self):
+        self.create()
+        self.post("/api/passport/discoverable/", {"token": TOKEN, "discoverable": True})
+        self.assertEqual(self.c.get("/api/screening/?skill=python").json()["count"], 1)
+        self.assertEqual(self.c.get("/api/screening/?skill=kubernetes").json()["count"], 0)
+
+    def test_opt_in_requires_the_owner_token(self):
+        self.create()
+        r = self.post("/api/passport/discoverable/", {"token": WRONG, "discoverable": True})
+        self.assertEqual(r.status_code, 404)
+        self.assertFalse(Passport.objects.get().discoverable)
