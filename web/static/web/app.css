@@ -2912,3 +2912,47 @@ select:focus {
   .demand-name { grid-area: name; } .demand-track { grid-area: track; }
   .demand-meta { grid-area: meta; } .status-pill { grid-area: status; }
 }
+
+/* --- verified evidence + quiz --- */
+:root { --brass: #755614; --brass-soft: #f4ebdc; }
+:root[data-theme="dark"] { --brass: #d9b25f; --brass-soft: #2e2513; }
+
+.verify-badge {
+  display: inline-block; margin-top: 6px; font-family: var(--font-mono);
+  font-size: .7rem; letter-spacing: .06em; border: 1px solid var(--brass);
+  color: var(--brass); background: var(--brass-soft); border-radius: 3px;
+  padding: 2px 8px; transform: rotate(-1.5deg);
+}
+.verify-link { display: inline-block; margin-top: 6px; font-size: .8rem; font-weight: 600; }
+
+#quizApp { max-width: 780px; }
+.quiz-title { font-size: 2rem; margin: 0 0 6px; }
+.quiz-sub { color: var(--text-secondary); margin: 0 0 22px; }
+.quiz-q {
+  border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 18px 20px; margin-bottom: 14px; background: var(--surface);
+}
+.quiz-prompt { font-weight: 600; padding: 0; margin: 0 0 12px; font-size: 1rem; }
+.quiz-choice {
+  display: flex; gap: 10px; align-items: center; padding: 9px 10px;
+  border-radius: 8px; cursor: pointer; border: 1px solid transparent;
+}
+.quiz-choice:hover { background: var(--surface-2); }
+.quiz-choice input { accent-color: var(--primary); }
+.quiz-actions { display: flex; gap: 10px; margin-top: 18px; flex-wrap: wrap; }
+.quiz-result {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 28px;
+}
+.stamp-verified-badge {
+  display: inline-block; margin-bottom: 14px; font-family: var(--font-mono);
+  font-size: .8rem; letter-spacing: .08em; border: 1.5px solid var(--brass);
+  color: var(--brass); background: var(--brass-soft); border-radius: 4px;
+  padding: 4px 12px; transform: rotate(-1.5deg);
+}
+.quiz-note { color: var(--text-secondary); font-size: .9rem; }
+.quiz-missed { margin-top: 18px; }
+.quiz-missed-title { font-size: 1.05rem; margin: 0 0 10px; }
+.quiz-missed ul { margin: 0; padding-left: 18px; }
+.quiz-missed li { margin-bottom: 10px; color: var(--text-secondary); }
+.quiz-expl { font-size: .85rem; color: var(--muted); margin-top: 2px; }

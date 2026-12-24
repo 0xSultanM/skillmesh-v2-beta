@@ -76,5 +76,17 @@ def history(request):
     return render(request, "web/history.html")
 
 
+@ensure_csrf_cookie
+def quiz(request, slug):
+    """Skill verification page; the quiz itself is graded by the analyzer API."""
+    from taxonomy.normalizer import get_index
+
+    info = get_index().skills.get(slug)
+    return render(request, "web/quiz.html", {
+        "skill_slug": slug,
+        "skill_name": info.name if info else slug.replace("-", " ").title(),
+    })
+
+
 def privacy(request):
     return render(request, "web/privacy.html")

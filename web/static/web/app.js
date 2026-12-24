@@ -9,6 +9,18 @@
     jobMode: "url", resumeFile: null, jobsList: [],
   };
 
+  function verifiedList() {
+    const map = store.get("verified", {}) || {};
+    return Object.keys(map).map(slug => ({ slug, level: (map[slug] && map[slug].level) || 70 }));
+  }
+
+  function verifyControl(slug) {
+    const verified = (store.get("verified", {}) || {})[slug];
+    return verified
+      ? h("span", { class: "verify-badge", text: "VERIFIED" })
+      : h("a", { class: "verify-link", href: `/quiz/${slug}/`, text: "Verify this skill" });
+  }
+
   async function busy(btn, fn) {
     btn.classList.add("loading"); btn.disabled = true;
     try { return await fn(); }
@@ -409,7 +421,7 @@
         profile.seniority = $("#pSeniority").value;
         profile.education = $("#pEducation").value;
         const data = await post("/api/analyze/", { json: {
-          job: state.job, profile, github: state.github,
+          job: state.job, profile, github: state.github, verified: verifiedList(),
           hours_per_week: Number(slider.value),
           include_preferred: $("#includePreferred").checked,
         }});
@@ -562,6 +574,7 @@
               h("div", { class: "roadmap-stat-title", text: st.name }),
               h("div", { class: "roadmap-stat-meta", text: `${st.hours} h · Week${st.end_week > st.start_week ? `s ${st.start_week}-${st.end_week}` : ` ${st.start_week}`}` }),
               st.score_gain ? h("div", { class: "roadmap-stat-gain", text: `+${st.score_gain} pts · ${st.gain_per_hour}/h` }) : null,
+                verifyControl(st.slug),
               st.project ? h("div", { class: "roadmap-stat-desc", text: st.project }) : null,
             ),
           )),
@@ -702,6 +715,7 @@
         const data = await post("/api/analyze/multi/", { json: {
           jobs: state.jobsList,
           profile,
+          verified: verifiedList(),
           hours_per_week: Number($("#hoursSlider").value),
           include_preferred: $("#includePreferred").checked,
         }});
@@ -767,6 +781,7 @@
                 h("div", { class: "roadmap-stat-title", text: st.name }),
                 h("div", { class: "roadmap-stat-meta", text: `${st.hours} h · ${st.asked_in || 0}/${st.jobs_total || job_count} jobs` }),
                 st.score_gain ? h("div", { class: "roadmap-stat-gain", text: `+${st.score_gain} pts · ${st.gain_per_hour}/h` }) : null,
+                  verifyControl(st.slug),
               ),
             )),
           ),
