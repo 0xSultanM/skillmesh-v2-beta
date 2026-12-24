@@ -55,9 +55,12 @@
         <p class="tm-roadmap-sub" id="tmSubtitle">4 steps, 0% complete</p>
       </div>
       <div class="tm-roadmap-actions">
-        <button class="btn" id="exportJsonProgressBtn">Export JSON</button>
-        <button class="btn" id="exportPdfBtn">Export PDF</button>
+        <button class="btn" id="calendarBtn" type="button">Add to calendar</button>
+        <button class="btn" id="exportJsonProgressBtn" type="button">Export progress</button>
+        <button class="btn" id="importProgressBtn" type="button">Import progress</button>
+        <button class="btn" id="exportPdfBtn" type="button">Export PDF</button>
         <button class="tm-delete" id="removeRoadmapBtn" type="button">Remove</button>
+        <input type="file" id="importProgressFile" accept=".json,application/json" hidden>
       </div>
     </div>
     <div class="tm-progress-row">
@@ -109,6 +112,24 @@
       </div>
       <p class="streak-note">Time is tracked automatically while you study. You can edit the goal, not the elapsed time.</p>
     </div>
+  </div>
+
+  <!-- This week's plan -->
+  <div class="card tm-week-card" id="tmWeekCard">
+    <div class="tm-week-head">
+      <div>
+        <div class="tm-eyebrow">This week</div>
+        <h2 class="tm-week-title" id="tmWeekTitle">Week 1</h2>
+        <p class="tm-week-sub" id="tmWeekSub">Plan starts today.</p>
+      </div>
+      <div class="tm-week-target">
+        <b id="tmWeekHours">0 / 10 h</b>
+        <span>tracked this week</span>
+      </div>
+    </div>
+    <div class="progress tm-week-bar"><div id="tmWeekBar" style="width: 0%"></div></div>
+    <div id="tmWeekSteps" class="tm-week-steps"></div>
+    <p class="tm-week-note">Hours count from TutMesh video and reader sessions. You can tick steps here or below.</p>
   </div>
 
   <!-- Study activity -->
@@ -229,5 +250,5 @@
 {% block scripts %}
 <script src="{% static 'web/common.js' %}?v=20"></script>
 <script src="{% static 'web/media.js' %}?v=17"></script>
-<script src="{% static 'web/tutmesh.js' %}?v=19"></script>
+<script src="{% static 'web/tutmesh.js' %}?v=20"></script>
 {% endblock %}

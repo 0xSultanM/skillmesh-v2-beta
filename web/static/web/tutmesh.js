@@ -30,6 +30,7 @@
     }
     if (touched) save();
     renderStats();
+    if (current()) renderWeek(current());
   }
 
   // ---------- import ----------
@@ -115,6 +116,36 @@
     renderMain();
   }
 
+  // ---------- week plan ----------
+  const DAY_MS = 86400000;
+  function startOfDay(d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
+  function startOfWeek(d) {
+    const x = startOfDay(d);
+    const offset = (x.getDay() + 6) % 7; // Monday = 0
+    x.setDate(x.getDate() - offset);
+    return x;
+  }
+  function parseStart(doc) {
+    const raw = doc.progress.started_at;
+    let d = raw ? new Date(raw) : new Date();
+    if (Number.isNaN(d.getTime())) d = new Date();
+    if (!raw) {
+      doc.progress.started_at = startOfDay(d).toISOString().slice(0, 10);
+      save();
+    }
+    return startOfDay(d);
+  }
+  function weekTrackedSeconds() {
+    const days = (activity.data() || {}).days || {};
+    const today = startOfDay(new Date());
+    let secs = 0;
+    for (let d = startOfWeek(today); d <= today; d.setDate(d.getDate() + 1)) {
+      const day = days[dayKey(d)] || {};
+      secs += (day.video || 0) + (day.read || 0);
+    }
+    return secs;
+  }
+
   // ---------- main ----------
   function renderMain() {
     const doc = current();
@@ -133,6 +164,7 @@
     $("#tmProgressText").textContent = `${pct}% complete, ${done} of ${steps.length} steps`;
 
     renderStats();
+    renderWeek(doc);
     renderSteps(doc);
   }
 
@@ -189,6 +221,53 @@
     $("#dayStreakSub").textContent = `Best: ${s.best} day${s.best !== 1 ? "s" : ""}`;
 
     renderHeatmap(activity.data().days);
+  }
+
+  function renderWeek(doc) {
+    const card = $("#tmWeekCard");
+    if (!card) return;
+    const steps = doc.roadmap.phases.flatMap(p => p.steps);
+    const start = parseStart(doc);
+    const totalWeeks = Math.max(1, Number(doc.roadmap.total_weeks) || Math.max(...steps.map(s => s.end_week || 1), 1));
+    const rawWeek = Math.floor((startOfDay(new Date()) - start) / (DAY_MS * 7)) + 1;
+    const week = Math.min(totalWeeks, Math.max(1, rawWeek));
+    const weekSteps = steps.filter(s => (s.start_week || 1) <= week && (s.end_week || s.start_week || 1) >= week);
+    const target = Math.max(1, Number(doc.roadmap.hours_per_week) || 10);
+    const tracked = weekTrackedSeconds();
+    const trackedH = tracked / 3600;
+
+    $("#tmWeekTitle").textContent = `Week ${week} of ${totalWeeks}`;
+    const weekHours = weekSteps.reduce((n, s) => {
+      const span = Math.max(1, (s.end_week || s.start_week || 1) - (s.start_week || 1) + 1);
+      return n + (Number(s.hours) || 0) / span;
+    }, 0);
+    $("#tmWeekSub").textContent = weekSteps.length
+      ? `${weekSteps.length} step${weekSteps.length === 1 ? "" : "s"} scheduled, about ${Math.round(weekHours)} hours of material this week`
+      : "No steps scheduled this week. The list below keeps everything available.";
+    $("#tmWeekHours").textContent = `${trackedH.toFixed(1)} / ${target} h`;
+    $("#tmWeekBar").style.width = `${Math.min(100, Math.round((trackedH / target) * 100))}%`;
+
+    const rows = weekSteps.map(st => {
+      const id = `tm-week-${slugify(st.slug)}`;
+      const cb = h("input", { type: "checkbox", id, class: "tm-week-check" });
+      cb.checked = !!doc.progress.steps[st.slug];
+      cb.addEventListener("change", () => {
+        if (cb.checked) doc.progress.steps[st.slug] = true; else delete doc.progress.steps[st.slug];
+        save(); renderList(); renderMain();
+      });
+      return h("label", { class: `tm-week-step${doc.progress.steps[st.slug] ? " is-done" : ""}`, for: id },
+        cb,
+        h("span", { class: "tm-week-step-name", text: st.name }),
+        h("span", { class: "tm-week-step-meta", text: `${st.hours} h, week ${st.start_week}${st.end_week > st.start_week ? `\u2013${st.end_week}` : ""}` }),
+      );
+    });
+    if (!rows.length) {
+      const next = steps.find(s => !doc.progress.steps[s.slug]);
+      rows.push(h("p", { class: "tm-week-empty", text: next
+        ? `Next up: ${next.name}, scheduled for week ${next.start_week}.`
+        : "Everything is complete. Nice work." }));
+    }
+    $("#tmWeekSteps").replaceChildren(...rows);
   }
 
   // One column per week (Sunday first) for the past 12 months, with month names on top.
@@ -273,13 +352,22 @@
         return aDone ? 1 : -1; // incomplete first, completed last
       });
       
+      const phaseDone = ph.steps.filter(s => !!p.steps[s.slug]).length;
+      const verified = store.get("verified", {}) || {};
+      const toVerify = ph.steps.filter(s => p.steps[s.slug] && !verified[s.slug]);
       return h("section", { class: `phase phase-${ph.key}` },
         h("div", { class: "phase-head" },
           h("span", { class: "phase-label", text: `Phase ${Number(phaseNum)}: ${phaseTitle}` })),
         h("div", { class: "timeline" }, ...sortedSteps.map(st => {
           n++;
           return shown(st) ? stepCard(doc, st, n) : null;
-        })));
+        })),
+        h("div", { class: `phase-checkpoint${phaseDone === ph.steps.length ? " is-complete" : ""}` },
+          h("span", { class: "phase-checkpoint-label", text: phaseDone === ph.steps.length
+            ? "Phase complete. Turn finished work into proof."
+            : `${phaseDone} of ${ph.steps.length} steps complete` }),
+          ...toVerify.map(st => h("a", { class: "phase-verify", href: `/quiz/${st.slug}/`, text: `Verify ${st.name}` })),
+        ));
     }).filter(Boolean);
     $("#tmSteps").replaceChildren(...(phases.length ? phases
       : [h("p", { class: "hint steps-empty", text: all.length === doneAll && hideDone && !diffSel.size
@@ -326,6 +414,17 @@
       if (open) notes.focus();
     });
 
+    const projectId = `tm-project-${slugify(st.slug)}`;
+    const projectCb = h("input", { type: "checkbox", id: projectId, class: "project-check" });
+    projectCb.checked = !!(p.projects || {})[st.slug];
+    projectCb.addEventListener("change", () => {
+      p.projects ||= {};
+      if (projectCb.checked) p.projects[st.slug] = true; else delete p.projects[st.slug];
+      save(); renderMain();
+      toast(projectCb.checked ? `${st.name} project shipped. That is strong evidence.` : "Project unmarked.");
+    });
+    const projectToggle = h("label", { class: "project-toggle", for: projectId }, projectCb, "Project shipped");
+
     card.append(
       h("div", { class: "step-main" },
         h("header", { class: "step-header" },
@@ -341,7 +440,8 @@
           ].filter(Boolean).map(part => h("span", { text: part }))),
         st.project ? h("div", { class: "step-project" },
           h("span", { class: "proj-label", text: "Proof project" }),
-          h("p", { text: st.project })) : null,
+          h("p", { text: st.project }),
+          projectToggle) : null,
         resourceTabs(st.resources, {
           collapsed: true,
           checked: url => !!p.resources[url],
@@ -386,10 +486,125 @@
   }
 
   // ---------- actions ----------
+  // ---------- calendar + progress portability ----------
+  function icsEscape(value) {
+    return String(value || "").replace(/\\/g, "\\\\").replace(/\n/g, "\\n").replace(/,/g, "\\,").replace(/;/g, "\\;");
+  }
+  function foldLine(line) {
+    const out = [];
+    let rest = String(line);
+    while (rest.length > 73) {
+      out.push(rest.slice(0, 73));
+      rest = " " + rest.slice(73);
+    }
+    out.push(rest);
+    return out.join("\r\n");
+  }
+  function downloadCalendar(doc) {
+    const start = startOfWeek(parseStart(doc));
+    const stamp = new Date().toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
+    const steps = doc.roadmap.phases.flatMap(p => p.steps);
+    const lines = [
+      "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//SkillMesh//Learning plan//EN",
+      "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
+      `X-WR-CALNAME:${icsEscape(`SkillMesh plan: ${doc.job.title || "roadmap"}`)}`,
+    ];
+    steps.forEach((st, i) => {
+      const day = new Date(start);
+      day.setDate(day.getDate() + ((st.start_week || 1) - 1) * 7);
+      const end = new Date(day); end.setDate(end.getDate() + 1);
+      const ymd = d => `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;
+      const resource = st.resources?.video?.[0] || st.resources?.content?.[0];
+      const desc = [
+        st.project || "",
+        `Week ${st.start_week}${st.end_week > st.start_week ? `-${st.end_week}` : ""}, ${st.hours} hours`,
+        resource ? `Resource: ${resource.title} ${resource.url}` : "",
+      ].filter(Boolean).join("\n");
+      lines.push(
+        "BEGIN:VEVENT",
+        `UID:${slugify(st.slug)}-${i}@skillmesh`,
+        `DTSTAMP:${stamp}`,
+        `DTSTART;VALUE=DATE:${ymd(day)}`,
+        `DTEND;VALUE=DATE:${ymd(end)}`,
+        `SUMMARY:${icsEscape(`Study: ${st.name}`)}`,
+        `DESCRIPTION:${icsEscape(desc)}`,
+        "END:VEVENT",
+      );
+    });
+    lines.push("END:VCALENDAR");
+    download(`skillmesh-plan-${slugify(doc.job.title || "roadmap")}.ics`,
+      new Blob([lines.map(foldLine).join("\r\n")], { type: "text/calendar" }));
+  }
+
+  async function importProgress(file) {
+    const doc = current();
+    if (!doc) return;
+    let raw;
+    try { raw = JSON.parse(await file.text()); } catch { toast("That file isn't valid JSON.", true); return; }
+    const incoming = raw && typeof raw === "object" && raw.progress && typeof raw.progress === "object" ? raw.progress : raw;
+    if (!incoming || typeof incoming !== "object") { toast("No progress found in that file.", true); return; }
+
+    const steps = doc.roadmap.phases.flatMap(p => p.steps);
+    const slugs = new Set(steps.map(s => s.slug));
+    const urls = new Set(steps.flatMap(s => [...(s.resources.video || []), ...(s.resources.content || [])].map(r => r.url)));
+    const p = doc.progress;
+    const next = {
+      steps: { ...(p.steps || {}) },
+      resources: { ...(p.resources || {}) },
+      topics: { ...(p.topics || {}) },
+      notes: { ...(p.notes || {}) },
+      time: { ...(p.time || {}) },
+      projects: { ...(p.projects || {}) },
+      started_at: p.started_at || "",
+    };
+    let found = 0;
+
+    if (incoming.steps && typeof incoming.steps === "object") {
+      Object.entries(incoming.steps).forEach(([slug, on]) => {
+        if (on && slugs.has(slug)) { next.steps[slug] = true; found++; }
+      });
+    }
+    if (incoming.resources && typeof incoming.resources === "object") {
+      Object.entries(incoming.resources).forEach(([url, on]) => {
+        if (on && urls.has(url)) { next.resources[url] = true; found++; }
+      });
+    }
+    if (incoming.time && typeof incoming.time === "object") {
+      Object.entries(incoming.time).forEach(([url, secs]) => {
+        if (urls.has(url) && Number.isFinite(Number(secs)) && Number(secs) > 0) { next.time[url] = Number(secs); found++; }
+      });
+    }
+    if (incoming.notes && typeof incoming.notes === "object") {
+      Object.entries(incoming.notes).forEach(([slug, text]) => {
+        if (slugs.has(slug) && typeof text === "string") { next.notes[slug] = text.slice(0, 4000); found++; }
+      });
+    }
+    if (incoming.projects && typeof incoming.projects === "object") {
+      Object.entries(incoming.projects).forEach(([slug, on]) => {
+        if (on && slugs.has(slug)) { next.projects[slug] = true; found++; }
+      });
+    }
+    if (incoming.topics && typeof incoming.topics === "object") {
+      Object.entries(incoming.topics).forEach(([key, on]) => {
+        const slug = String(key).split("|")[0];
+        if (on && slugs.has(slug)) { next.topics[key] = true; found++; }
+      });
+    }
+    if (!next.started_at && typeof incoming.started_at === "string" && /^\d{4}-\d{2}-\d{2}/.test(incoming.started_at)) {
+      next.started_at = incoming.started_at.slice(0, 10);
+    }
+    if (!found) { toast("No matching progress found in that file.", true); return; }
+    if (!confirm(`Import progress into "${doc.job.title || "this roadmap"}"? Existing progress is kept and merged.`)) return;
+    doc.progress = next;
+    save();
+    renderMain();
+    toast(`Progress imported (${found} item${found === 1 ? "" : "s"}).`);
+  }
+
   function setupActions() {
     window.addEventListener("sm:activity", onActivity);
     window.addEventListener("sm:media-closed", () => { if (current()) { renderList(); renderSteps(current()); } });
-    window.addEventListener("storage", e => { if (e.key === "sm:activity") renderStats(); });
+    window.addEventListener("storage", e => { if (e.key === "sm:activity") { renderStats(); if (current()) renderWeek(current()); } });
     $("#hideCompleted").addEventListener("change", () => current() && renderSteps(current()));
 
     // Difficulty filter toggle buttons - exclusive selection
@@ -410,6 +625,17 @@
         
         if (current()) renderSteps(current());
       });
+    });
+
+    $("#calendarBtn")?.addEventListener("click", () => {
+      const doc = current();
+      if (doc) downloadCalendar(doc);
+    });
+    $("#importProgressBtn")?.addEventListener("click", () => $("#importProgressFile").click());
+    $("#importProgressFile")?.addEventListener("change", async e => {
+      const file = e.target.files[0];
+      e.target.value = "";
+      if (file) await importProgress(file);
     });
 
     $("#exportJsonProgressBtn").addEventListener("click", () => {
