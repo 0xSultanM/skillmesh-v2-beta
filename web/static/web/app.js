@@ -560,6 +560,7 @@
             h("div", { class: "roadmap-stat-content" },
               h("div", { class: "roadmap-stat-title", text: st.name }),
               h("div", { class: "roadmap-stat-meta", text: `${st.hours} h · Week${st.end_week > st.start_week ? `s ${st.start_week}-${st.end_week}` : ` ${st.start_week}`}` }),
+              st.score_gain ? h("div", { class: "roadmap-stat-gain", text: `+${st.score_gain} fit points at ${st.gain_per_hour}/h` }) : null,
               st.project ? h("div", { class: "roadmap-stat-desc", text: st.project }) : null,
             ),
           )),

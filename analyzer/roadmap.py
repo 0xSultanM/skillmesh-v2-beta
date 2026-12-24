@@ -1,12 +1,19 @@
 """
 Roadmap builder: turns skill gaps into an ordered, time-boxed learning plan
 with vetted free resources and a portfolio project per step.
+
+Each step carries `score_gain` (fit-score points recoverable by closing the
+gap) and `gain_per_hour` (points per learning hour). Within a priority band,
+steps are ordered by gain_per_hour so the cheapest score wins come first;
+prerequisites still precede dependants (topological order).
 """
 from __future__ import annotations
 
 import math
 
 from taxonomy.normalizer import get_index
+
+from .scoring import WEIGHTS
 
 PROJECT_IDEAS = {
     "language": "Build a small CLI tool in {skill} (e.g. a todo or expense tracker) with tests, and publish it on GitHub.",
@@ -69,12 +76,30 @@ def build_steps(score_result: dict, profile: dict, include_preferred: bool = Tru
     held = _held(profile)
     steps: dict[str, dict] = {}
 
-    def add(slug: str, name: str, reason: str, priority: str, partial: bool = False, via: str | None = None):
+    def _apply_gain(step: dict, kind: str, credit: float | None) -> None:
+        """Points recoverable if this skill reaches full credit, and its rate.
+
+        gain = (1 - credit) x component weight x 100, where credit is the
+        coverage already evidenced (0 for missing, up to 0.85 for partial).
+        Foundations earn no direct points (they unlock the skills that do).
+        """
+        weight = WEIGHTS.get(kind, 0.0)
+        if credit is None or kind == "foundation":
+            gain = 0.0
+        else:
+            gain = max(0.0, (1.0 - float(credit)) * weight * 100.0)
+        step["score_gain"] = round(gain, 1)
+        hours = step.get("hours") or 1
+        step["gain_per_hour"] = round(gain / hours, 2)
+
+    def add(slug: str, name: str, reason: str, priority: str, partial: bool = False,
+            via: str | None = None, credit: float | None = None):
         if slug in steps:
             # A skill that is both a prerequisite and explicitly required is shown as required.
             if priority == "required" and steps[slug]["priority"] != "required":
                 steps[slug]["priority"] = "required"
                 steps[slug]["reason"] = reason
+                _apply_gain(steps[slug], priority, credit)
             return
         info = _info(slug)
         hours = info.learn_hours if info else DEFAULT_CUSTOM_HOURS
@@ -84,6 +109,7 @@ def build_steps(score_result: dict, profile: dict, include_preferred: bool = Tru
             "slug": slug, "name": info.name if info else name, "category": info.category if info else "other",
             "priority": priority, "reason": reason, "hours": hours, "partial": partial, "via": via,
         }
+        _apply_gain(steps[slug], priority, credit)
         # Pull in missing prerequisites first.
         for p in (info.prerequisites if info else []):
             if p not in held and p not in steps:
@@ -93,16 +119,18 @@ def build_steps(score_result: dict, profile: dict, include_preferred: bool = Tru
 
     for r in score_result.get("required") or []:
         if r["status"] == "missing":
-            add(r["slug"], r["name"], "Required by the job", "required")
+            add(r["slug"], r["name"], "Required by the job", "required", credit=r.get("credit"))
         elif r["status"] == "partial":
             add(r["slug"], r["name"], f"Required; build on your {r.get('via') or 'existing'} experience",
-                "required", partial=True, via=r.get("via"))
+                "required", partial=True, via=r.get("via"), credit=r.get("credit"))
     if include_preferred:
         for r in score_result.get("preferred") or []:
             if r["status"] == "missing":
-                add(r["slug"], r["name"], "Nice-to-have that makes you stand out", "preferred")
+                add(r["slug"], r["name"], "Nice-to-have that makes you stand out", "preferred",
+                    credit=r.get("credit"))
             elif r["status"] == "partial":
-                add(r["slug"], r["name"], "Nice-to-have; you're partly there", "preferred", partial=True, via=r.get("via"))
+                add(r["slug"], r["name"], "Nice-to-have; you're partly there", "preferred",
+                    partial=True, via=r.get("via"), credit=r.get("credit"))
 
     return topo_order(list(steps.values()))
 
@@ -123,7 +151,7 @@ def topo_order(steps: list[dict]) -> list[dict]:
 
     def key(slug):
         s = by_slug[slug]
-        return (prio[s["priority"]], s["hours"], s["name"])
+        return (prio[s["priority"]], -s.get("gain_per_hour", 0.0), s["hours"], s["name"])
 
     ready = sorted([s for s, d in indeg.items() if d == 0], key=key)
     out = []

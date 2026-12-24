@@ -169,6 +169,26 @@ class RoadmapTests(SimpleTestCase):
         self.assertEqual(plan["step_count"], 0)
 
 
+    def test_priority_gain_fields_and_ordering(self):
+        job = {"required": [
+            {"slug": "kubernetes", "name": "Kubernetes", "known": True},
+            {"slug": "postgresql", "name": "PostgreSQL", "known": True},
+        ], "preferred": []}
+        prof = {"skills": [{"slug": "mysql", "name": "MySQL", "strength": "listed"}]}
+        rep = scoring.score(job, prof)
+        steps = roadmap.build_steps(rep, prof)
+        by = {s["slug"]: s for s in steps}
+        # Missing required skill recovers the full 0.55 component weight.
+        self.assertAlmostEqual(by["kubernetes"]["score_gain"], 55.0, places=1)
+        # A related held skill gives partial credit, so less is recoverable.
+        self.assertGreater(by["postgresql"]["score_gain"], 0.0)
+        self.assertLess(by["postgresql"]["score_gain"], by["kubernetes"]["score_gain"])
+        for s in steps:
+            self.assertIn("gain_per_hour", s)
+        rates = [s["gain_per_hour"] for s in steps if s["priority"] == "required"]
+        self.assertEqual(rates, sorted(rates, reverse=True))
+
+
 class PrivacyTests(SimpleTestCase):
     def test_redacts_contact_details(self):
         out = redact_pii("Mail jane@example.com, call +1 (555) 123-4567, linkedin.com/in/jane. Worked 2019 - 2023.")

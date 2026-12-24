@@ -2881,3 +2881,10 @@ select:focus {
   .study-control { flex-direction: column; align-items: stretch; min-width: 0; gap: 10px; }
   .analyze-bar { padding: 20px; }
 }
+
+.roadmap-stat-gain {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--primary);
+  margin-top: 4px;
+}
