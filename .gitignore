@@ -65,6 +65,10 @@ htmlcov/
 # Dependencies (never commit)
 node_modules/
 
+# Local reference artifacts (kept out of GitHub by design)
+graphify-out/
+reference/
+
 # macOS artifacts
 __MACOSX/
 ._*
