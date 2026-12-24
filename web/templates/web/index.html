@@ -185,6 +185,19 @@
     </div>
     
     <p class="auto-status" id="jobStatus" role="status" aria-live="polite" hidden></p>
+
+    <div id="jobCompare" style="margin-top: 20px; border-top: 1px solid var(--border); padding-top: 16px;">
+      <div style="display:flex; align-items:baseline; justify-content:space-between; gap:12px; margin-bottom:10px;">
+        <h4 style="font-size:.9rem; font-weight:700; margin:0;">Jobs to compare</h4>
+        <span class="hint" id="jobCompareCount" style="margin:0;">0 of 10</span>
+      </div>
+      <div class="job-list" id="jobList"></div>
+      <div style="display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;">
+        <button class="btn" type="button" id="addJobBtn" disabled>Add current job</button>
+        <button class="btn primary" type="button" id="multiAnalyzeBtn" disabled>Compare jobs</button>
+      </div>
+      <p class="hint" style="margin-top:8px;">Market view: what most postings ask for, and the fastest points to close.</p>
+    </div>
   </div>
 </div>
 
@@ -233,6 +246,6 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="{% static 'web/common.js' %}?v=16"></script>
-<script src="{% static 'web/app.js' %}?v=16"></script>
+<script src="{% static 'web/common.js' %}?v=17"></script>
+<script src="{% static 'web/app.js' %}?v=17"></script>
 {% endblock %}

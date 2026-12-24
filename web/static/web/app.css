@@ -2888,3 +2888,27 @@ select:focus {
   color: var(--primary);
   margin-top: 4px;
 }
+
+/* --- multi-job comparison --- */
+.job-list { display: flex; flex-direction: column; gap: 6px; }
+.job-list-row { display: flex; align-items: center; gap: 10px; padding: 8px 10px;
+  border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-2); font-size: .92rem; }
+.job-list-name { font-weight: 600; }
+.job-list-company { color: var(--muted); font-size: .85rem; }
+.job-list-row .x { margin-left: auto; }
+
+.demand-row { display: grid; grid-template-columns: 150px 1fr 120px 92px; gap: 12px;
+  align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border-light); }
+.demand-name { font-weight: 600; font-size: .92rem; }
+.demand-track { height: 10px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+.demand-fill { height: 100%; background: var(--primary); border-radius: 999px; }
+.demand-fill.has { opacity: .35; }
+.demand-meta { font-size: .85rem; color: var(--text-secondary); font-family: var(--font-mono); }
+.status-pill { font-size: .78rem; font-weight: 600; padding: 3px 10px; border-radius: 999px; justify-self: end; white-space: nowrap; }
+.status-pill.status-matched { color: var(--good); background: var(--good-soft); }
+.status-pill.status-missing { color: var(--bad); background: var(--bad-soft); }
+@media (max-width: 700px) {
+  .demand-row { grid-template-columns: 1fr auto; grid-template-areas: "name status" "track track" "meta meta"; row-gap: 6px; }
+  .demand-name { grid-area: name; } .demand-track { grid-area: track; }
+  .demand-meta { grid-area: meta; } .status-pill { grid-area: status; }
+}

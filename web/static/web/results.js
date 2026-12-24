@@ -1,29 +1,32 @@
 /* Results page functionality. Depends on common.js and app.js (window.SM). */
 (() => {
   "use strict";
-  
+
   function init() {
-    const resultsData = sessionStorage.getItem('sm:analysisResults');
+    const isMulti = new URLSearchParams(window.location.search).get("multi") === "1";
+    const key = isMulti ? "sm:multiResults" : "sm:analysisResults";
+    const resultsData = sessionStorage.getItem(key);
     if (!resultsData) {
-      // No results, redirect to analyzer
-      window.location.href = '/';
+      window.location.href = "/app/";
       return;
     }
-    
+
     try {
       const data = JSON.parse(resultsData);
-      if (window.SM && typeof window.SM.renderResultsPage === 'function') {
+      if (isMulti && window.SM && typeof window.SM.renderMultiResults === "function") {
+        window.SM.renderMultiResults(data);
+      } else if (window.SM && typeof window.SM.renderResultsPage === "function") {
         window.SM.renderResultsPage(data);
       } else {
-        console.error('renderResultsPage not available');
+        console.error("Results renderer not available");
       }
     } catch (e) {
-      console.error('Failed to parse results data:', e);
+      console.error("Failed to parse results data:", e);
     }
   }
-  
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', init);
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init);
   } else {
     init();
   }
