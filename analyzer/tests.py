@@ -243,6 +243,69 @@ class MultiJobTests(SimpleTestCase):
             multi.aggregate_multi([], self._profile("python"))
 
 
+@override_settings(SKILLMESH={**settings.SKILLMESH, "LLM_ENABLED": False, "LIVE_DISCOVERY": False})
+class QuizTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        call_command("seed_taxonomy", stdout=io.StringIO())
+        call_command("seed_quiz", stdout=io.StringIO())
+
+    def setUp(self):
+        invalidate_index()
+        self.c = Client()
+
+    def post(self, url, payload):
+        return self.c.post(url, data=json.dumps(payload), content_type="application/json")
+
+    def _questions(self, slug="python"):
+        from analyzer.models import QuizQuestion
+        return list(QuizQuestion.objects.filter(skill__slug=slug, active=True))
+
+    def test_start_serves_questions_without_answers(self):
+        r = self.c.get("/api/quiz/python/")
+        self.assertEqual(r.status_code, 200)
+        data = r.json()
+        self.assertEqual(len(data["questions"]), 5)
+        self.assertEqual(data["pass_mark"], 70)
+        for q in data["questions"]:
+            self.assertNotIn("correct_index", q)
+            self.assertEqual(len(q["choices"]), 4)
+
+    def test_unknown_skill_has_no_quiz(self):
+        self.assertEqual(self.c.get("/api/quiz/astrophysics/").status_code, 404)
+
+    def test_pass_grades_and_verifies_with_floor_70(self):
+        token = "test-token-1234567890"
+        qs = self._questions()[:5]
+        answers = [{"id": q.pk, "choice": q.correct_index} for q in qs]
+        r = self.post("/api/quiz/python/submit/", {"token": token, "answers": answers})
+        self.assertEqual(r.status_code, 200)
+        data = r.json()
+        self.assertTrue(data["passed"])
+        self.assertEqual(data["score"], 100)
+        self.assertEqual(data["verified_level"], 70)
+        status = self.c.get(f"/api/quiz/python/status/?token={token}").json()
+        self.assertTrue(status["verified"])
+        self.assertEqual(status["verified_level"], 70)
+
+    def test_failure_sets_cooldown(self):
+        token = "test-token-fail-1234"
+        qs = self._questions()[:5]
+        wrong = [{"id": q.pk, "choice": (q.correct_index + 1) % 4} for q in qs]
+        r = self.post("/api/quiz/python/submit/", {"token": token, "answers": wrong})
+        self.assertEqual(r.status_code, 200)
+        self.assertFalse(r.json()["passed"])
+        again = self.post("/api/quiz/python/submit/", {"token": token, "answers": wrong})
+        self.assertEqual(again.status_code, 429)
+
+
+class VerifiedFloorTests(SimpleTestCase):
+    def test_verified_level_sets_the_floor(self):
+        self.assertEqual(scoring.candidate_level({"sources": ["verified"], "verified_level": 72}, "exact", 0), 72)
+        self.assertGreaterEqual(
+            scoring.candidate_level({"sources": ["verified"], "verified_level": 70}, "related", 0), 35)
+
+
 class PrivacyTests(SimpleTestCase):
     def test_redacts_contact_details(self):
         out = redact_pii("Mail jane@example.com, call +1 (555) 123-4567, linkedin.com/in/jane. Worked 2019 - 2023.")

@@ -42,17 +42,18 @@ def candidate_level(held: dict, relation: str, years: int) -> int:
     """Estimated 0-100 proficiency on the wanted skill given one piece of held evidence."""
     sources = held.get("sources") or ["resume"]
     gh = held.get("github_level") or 0
+    ver = held.get("verified_level") or 0  # passed assessment: floor 70 (Option A)
     if relation == "exact":
         resume_part = 0
         if "resume" in sources:
             resume_part = 60 + min(15, 3 * (years or 0)) if held.get("strength") == "applied" else 35
-        level = max(resume_part, gh)
+        level = max(resume_part, gh, ver)
         if "resume" in sources and gh:
             level += 8  # claim corroborated by public code
     elif relation == "prerequisite":
-        level = max(50, int(gh * 0.8))
+        level = max(50, int(gh * 0.8), int(ver * 0.8))
     elif relation == "related":
-        level = max(30, int(gh * 0.5))
+        level = max(30, int(gh * 0.5), int(ver * 0.5))
     else:
         level = 0
     return max(0, min(95, level))
