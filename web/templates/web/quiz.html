@@ -6,12 +6,29 @@
 {% block nav_analyzer %}active{% endblock %}
 
 {% block content %}
-<div id="quizApp" data-slug="{{ skill_slug }}" data-name="{{ skill_name }}">
-  <!-- Populated by quiz.js -->
+<div class="quiz-layout">
+  <div class="quiz-main">
+    <div class="page-eyebrow">Verify</div>
+    <div id="quizApp" data-slug="{{ skill_slug }}" data-name="{{ skill_name }}">
+      <!-- Populated by quiz.js -->
+    </div>
+  </div>
+
+  <aside class="quiz-rail">
+    <span class="stamp stamp-claimed">SERVER-GRADED</span>
+    <h2>What this proves</h2>
+    <p>Answers are graded on the server, then merged into your fit score as verified evidence.</p>
+    <ul>
+      <li>5 questions, 70% to pass</li>
+      <li>60-second retry cooldown</li>
+      <li>No resume or job data needed</li>
+    </ul>
+    <p class="quiz-rail-note">Your progress stays in this browser.</p>
+  </aside>
 </div>
 {% endblock %}
 
 {% block scripts %}
-<script src="{% static 'web/common.js' %}?v=17"></script>
-<script src="{% static 'web/quiz.js' %}?v=2"></script>
+<script src="{% static 'web/common.js' %}?v=20"></script>
+<script src="{% static 'web/quiz.js' %}?v=3"></script>
 {% endblock %}

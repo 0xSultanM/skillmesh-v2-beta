@@ -54,7 +54,7 @@
     $("#passportTitle").textContent = "Your passport is live";
     const count = p.skills.length;
     $("#passportSub").textContent =
-      `${count} verified skill${count === 1 ? "" : "s"} · updated ${new Date(p.updated_at).toLocaleDateString()}`;
+      `${count} verified skill${count === 1 ? "" : "s"}, updated ${new Date(p.updated_at).toLocaleDateString()}`;
     if (p.display_name) $("#ppName").value = p.display_name;
     if (p.headline) $("#ppHeadline").value = p.headline;
     $("#ppStatus").textContent = p.display_name

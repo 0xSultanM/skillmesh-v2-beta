@@ -265,6 +265,11 @@
   }
 
   /* ---------- shared roadmap UI pieces ---------- */
+  /** BRAND.md status stamp: the only all-caps element in the interface. */
+  function statusStamp(kind, label) {
+    return h("span", { class: `stamp stamp-${kind}`, text: String(label || "").toUpperCase() });
+  }
+
   function difficultyPill(d) {
     return h("span", { class: `diff diff-${d}`, title: `Difficulty: ${DIFF_LABEL[d] || d}` }, h("span", { class: "diff-dot" }), DIFF_LABEL[d] || d);
   }
@@ -298,30 +303,65 @@
    * opts.checked(url) -> bool and opts.onCheck(url, bool) enable per-resource checkboxes (TutMesh).
    */
   function resourceTabs(resources, opts = {}) {
+    const collapsed = !!opts.collapsed;
     const topics = resources?.topics?.topics?.length ? resources.topics : null;
+    const firstTitle = (list, fallback) => (list || [])[0]?.title || fallback;
     const groups = [
-      { key: "video", label: "Video", count: (resources?.video || []).length, render: p => renderItems(p, resources?.video || [], opts) },
-      { key: "content", label: "Blog / Content", count: (resources?.content || []).length, render: p => renderItems(p, resources?.content || [], opts) },
+      { key: "video", label: "Video", count: (resources?.video || []).length,
+        preview: firstTitle(resources?.video, "No videos yet"),
+        render: p => renderItems(p, resources?.video || [], opts) },
+      { key: "content", label: "Blog / Content", count: (resources?.content || []).length,
+        preview: firstTitle(resources?.content, "No articles yet"),
+        render: p => renderItems(p, resources?.content || [], opts) },
     ];
-    if (topics) groups.push({ key: "topics", label: "Topics", count: topics.topics.length, render: p => renderTopics(p, topics, opts) });
+    if (topics) groups.push({ key: "topics", label: "Topics", count: topics.topics.length,
+      preview: topics.topics[0]?.name || "Topics",
+      render: p => renderTopics(p, topics, opts) });
+
+    let active = 0;
     const id = `rt${++tabSeq}`;
-    const wrap = h("div", { class: "res-tabs" });
+    const wrap = h("div", { class: `res-tabs${collapsed ? " is-collapsed" : ""}` });
     const bar = h("div", { class: "res-tabbar", role: "tablist" });
     const panels = groups.map((g, i) => {
-      const panel = h("div", { class: "res-panel", role: "tabpanel", id: `${id}-${g.key}`, hidden: i !== 0 });
+      const panel = h("div", { class: "res-panel", role: "tabpanel", id: `${id}-${g.key}`, hidden: collapsed ? true : i !== 0 });
       g.render(panel);
       return panel;
     });
+
+    let previewEl = null, toggle = null;
+    const setActive = i => {
+      active = i;
+      $$(".res-tab", bar).forEach((b, j) => b.setAttribute("aria-selected", String(j === i)));
+      if (!collapsed || wrap.classList.contains("open")) {
+        panels.forEach((p, j) => { p.hidden = j !== i; });
+      }
+      if (collapsed && previewEl) previewEl.textContent = groups[i].preview;
+    };
+
     groups.forEach((g, i) => {
       const btn = h("button", {
         type: "button", role: "tab", class: "res-tab", "aria-selected": String(i === 0), "aria-controls": `${id}-${g.key}`,
-      }, h("span", { class: `res-tab-icon icon-${g.key}`, "aria-hidden": "true" }), g.label, h("span", { class: "count", text: String(g.count) }));
-      btn.addEventListener("click", () => {
-        $$(".res-tab", bar).forEach((b, j) => b.setAttribute("aria-selected", String(j === i)));
-        panels.forEach((p, j) => { p.hidden = j !== i; });
-      });
+        title: `${g.count} ${g.count === 1 ? "resource" : "resources"}`,
+      }, h("span", { class: `res-tab-icon icon-${g.key}`, "aria-hidden": "true" }), g.label,
+         collapsed ? null : h("span", { class: "count", text: String(g.count) }));
+      btn.addEventListener("click", () => setActive(i));
       bar.append(btn);
     });
+
+    if (collapsed) {
+      previewEl = h("span", { class: "res-preview", text: groups[0].preview });
+      toggle = h("button", { type: "button", class: "res-toggle", "aria-expanded": "false", "aria-label": "Show resources" },
+        h("span", { class: "chev", "aria-hidden": "true" }));
+      toggle.addEventListener("click", () => {
+        const open = !wrap.classList.contains("open");
+        wrap.classList.toggle("open", open);
+        toggle.setAttribute("aria-expanded", String(open));
+        toggle.setAttribute("aria-label", open ? "Hide resources" : "Show resources");
+        panels.forEach((p, j) => { p.hidden = !open || j !== active; });
+      });
+      bar.append(previewEl, toggle);
+    }
+
     wrap.append(bar, ...panels);
     return wrap;
   }
@@ -361,7 +401,7 @@
               const el = safeUrl(s.url)
                 ? h("a", { href: s.url, target: "_blank", rel: "noopener noreferrer", text: s.course })
                 : h("span", { text: s.course });
-              return i ? [h("span", { text: " · " }), el] : [el];
+              return i ? [h("span", { text: ", " }), el] : [el];
             }).flat()) : null,
         ),
         ...(lead ? [lead] : []),
@@ -442,7 +482,7 @@
 
   window.SM = {
     $, $$, h, store, post, toast, download, downloadRoadmapPdf, slugify, safeUrl, buildExport, sanitizeRoadmapDoc,
-    difficultyPill, difficultyFilter, resourceTabs, DIFF_LABEL, ROADMAP_FORMAT,
+    difficultyPill, difficultyFilter, resourceTabs, statusStamp, DIFF_LABEL, ROADMAP_FORMAT,
     roadmapKey, findRoadmap, dedupeTutmesh, dedupeHistory,
   };
 })();

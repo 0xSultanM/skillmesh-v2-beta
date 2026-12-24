@@ -1,7 +1,7 @@
 /* SkillMesh AI dashboard. Depends on common.js (window.SM). */
 (() => {
   "use strict";
-  const { $, $$, h, store, post, toast, download, slugify, buildExport, difficultyPill, difficultyFilter, resourceTabs, roadmapKey, findRoadmap, dedupeTutmesh, dedupeHistory } = window.SM;
+  const { $, $$, h, store, post, toast, download, slugify, buildExport, difficultyPill, difficultyFilter, resourceTabs, roadmapKey, findRoadmap, statusStamp, dedupeTutmesh, dedupeHistory } = window.SM;
   const TESSERACT_URL = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";
 
   const state = {
@@ -18,7 +18,7 @@
     const verified = (store.get("verified", {}) || {})[slug];
     return verified
       ? h("span", { class: "verify-badge", text: "VERIFIED" })
-      : h("a", { class: "verify-link", href: `/quiz/${slug}/`, text: "Verify this skill" });
+      : h("a", { class: "verify-link", href: `/quiz/${slug}/`, text: "Verify skill" });
   }
 
   async function busy(btn, fn) {
@@ -72,9 +72,7 @@
     try {
       const d = await (await fetch("/api/health/")).json();
       $("#capabilities").replaceChildren(
-        h("span", { class: `badge ${d.llm ? "ok" : "off"}`, text: d.llm ? "AI extraction on" : "Rule-based extraction (no AI key)" }),
-        h("span", { class: `badge ${d.youtube ? "ok" : ""}`, text: d.youtube ? "Live YouTube discovery" : "Curated resources" }),
-        h("span", { class: "badge ok", text: "Nothing stored on our servers" }),
+        h("span", { class: "capability-line", text: d.llm ? "AI extraction on" : "Rule-based extraction, no AI key needed" }),
       );
     } catch { /* non-critical */ }
   }
@@ -204,7 +202,7 @@
       box.replaceChildren(
         h("strong", { style: "color: var(--good); font-size: 0.95rem;", text: "✓ Signed in as " }),
         h("strong", { text: `@${ghAuth.login}`, style: "color: var(--good);" }),
-        h("span", { style: "color: var(--muted); font-size: 0.85rem; margin-left: 8px;", text: "· unlimited analyses" }),
+        h("span", { style: "color: var(--muted); font-size: 0.85rem; margin-left: 8px;", text: "unlimited analyses" }),
         h("button", { type: "button", class: "linklike", style: "margin-left: auto; color: var(--bad);", text: "Sign out", onclick: async () => {
           try { await post("/auth/github/logout/", { json: {} }); } catch { /* ignore */ }
           loadGithubStatus();
@@ -220,7 +218,7 @@
         h("strong", { style: `color: ${used ? "var(--warn)" : "var(--primary)"}; font-size: 0.95rem;`, text: used ? "Today's free GitHub analysis is used" : `${left} free GitHub ${left === 1 ? "analysis" : "analyses"} available today` }),
         h("p", { style: "margin: 4px 0 0; font-size: 0.85rem; color: var(--text-secondary);", text: used
           ? "Sign in with GitHub to keep analyzing right now, or come back tomorrow for another free one."
-          : "Public data only · No permissions requested" }),
+          : "Public data only. No permissions requested" }),
       ),
     );
   }
@@ -252,7 +250,7 @@
     $("#githubBox").hidden = false;
     $("#ghSummary").replaceChildren(
       h("a", { class: "gh-user", href: g.profile_url, target: "_blank", rel: "noopener", text: `@${g.username}` }),
-      h("span", { text: `· ${g.public_repos} public repos · ${g.repos_analyzed} analyzed · ${g.total_stars} stars` }),
+      h("span", { text: `${g.public_repos} public repos, ${g.repos_analyzed} analyzed, ${g.total_stars} stars` }),
     );
     const bar = $("#ghLangBar");
     bar.replaceChildren(...g.top_languages.map(l => h("span", {
@@ -411,7 +409,7 @@
       const h = Number(slider.value);
       value.textContent = h;
       const perDay = (h / 7).toFixed(1);
-      pace.textContent = h <= 10 ? `Steady · about ${perDay} h a day` : h <= 20 ? `Focused · about ${perDay} h a day` : `Intensive · about ${perDay} h a day`;
+      pace.textContent = h <= 10 ? `Steady, about ${perDay} h a day` : h <= 20 ? `Focused, about ${perDay} h a day` : `Intensive, about ${perDay} h a day`;
     });
     $("#analyzeBtn").addEventListener("click", () => {
       if (!(state.profile || state.github) || !state.job) return;
@@ -455,129 +453,156 @@
   window.SM.renderResultsPage = renderResultsPage;
 
   function buildResultsSkeleton(report, roadmap, job) {
-    const verdictClass = `v-${report.verdict.key}`;
-    const circumference = 2 * Math.PI * 52;
-    const offset = circumference * (1 - report.score / 100);
-    
-    return h("div", { class: "results-container" },
-      // Header with title and action buttons
-      h("div", { class: "results-header" },
+    const verified = store.get("verified", {}) || {};
+    const circumference = 2 * Math.PI * 50;
+    const score = Math.max(0, Math.min(100, Number(report.score) || 0));
+    const targetOffset = circumference * (1 - score / 100);
+    const jobLine = `${job.title || "Untitled role"}${job.company ? ` at ${job.company}` : ""}`;
+    const readiness = Number.isFinite(Number(report.readiness)) ? Math.round(Number(report.readiness)) : 0;
+    const allRows = [
+      ...(report.required || []),
+      ...(report.preferred || []).map(r => ({ ...r, optional: true })),
+    ];
+
+    const reduced = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    let firstView = false;
+    try {
+      firstView = !reduced && !sessionStorage.getItem("sm:fitSeen");
+      if (firstView) sessionStorage.setItem("sm:fitSeen", "1");
+    } catch { firstView = false; }
+
+    const ticks = Array.from({ length: 12 }, (_, i) => {
+      const angle = (i * 30 * Math.PI) / 180;
+      return h("line", {
+        x1: 60 + Math.cos(angle) * 55, y1: 60 + Math.sin(angle) * 55,
+        x2: 60 + Math.cos(angle) * 58, y2: 60 + Math.sin(angle) * 58,
+      });
+    });
+
+    const statusKind = r => verified[r.slug] ? "verified"
+      : r.status === "matched" ? "claimed"
+      : r.status === "partial" ? "partial" : "gap";
+    const statusLabel = { verified: "VERIFIED", claimed: "CLAIMED", partial: "PARTIAL", gap: "GAP" };
+
+    function evidenceText(r) {
+      const base = r.status === "matched" ? (r.strength === "applied" ? "Used in work" : "Listed in your resume")
+        : r.status === "partial" ? (r.via ? `${r.via} experience may transfer` : "Partial evidence")
+        : "No supporting evidence";
+      return verified[r.slug] ? `${base}, assessment passed` : base;
+    }
+
+    const evidenceRows = allRows.map((r, i) => {
+      const kind = statusKind(r);
+      return h("div", { class: `evidence-row is-${kind}`, style: `--i:${i}` },
+        h("div", { class: "ev-skill", text: `${r.name}${r.optional ? " (optional)" : ""}` }),
+        h("div", { class: "ev-proof", text: evidenceText(r) }),
+        h("div", { class: "ev-stamp" }, statusStamp(kind, statusLabel[kind])),
+      );
+    });
+
+    const scoreRows = (report.breakdown || []).map((b, i) => {
+      const pct = b.weight ? Math.min(100, Math.max(0, (b.value / b.weight) * 100)) : 0;
+      return h("div", { class: "score-row", style: `--i:${i}` },
+        h("span", { class: "score-row-label", text: b.label }),
+        h("span", { class: "score-thread" }, h("i", { style: `width:${pct}%` })),
+        h("span", { class: "score-row-points", text: `${b.points} / ${Math.round(b.weight * 100)}` }),
+      );
+    });
+
+    const quickWins = (report.quick_wins || []).map((w, i) => {
+      const cut = w.indexOf(".");
+      const title = cut >= 0 ? w.slice(0, cut + 1) : w;
+      const desc = cut >= 0 ? w.slice(cut + 1).trim() : "";
+      return h("div", { class: "action-item" },
+        h("div", { class: "action-num", text: String(i + 1).padStart(2, "0") }),
         h("div", null,
-          h("div", { class: "page-eyebrow", text: "ANALYZER" }),
-          h("h1", { class: "results-title", text: "Your next move, made clearer" }),
-          h("p", { class: "results-subtitle", text: `${job.title}${job.company ? ` · ${job.company}` : ""}` }),
+          h("div", { class: "action-title", text: title }),
+          desc ? h("div", { class: "action-desc", text: desc }) : null,
         ),
-        h("div", { class: "results-header-actions" },
-          h("button", { class: "btn", id: "printReportBtn", text: "Print report" }),
-          h("button", { class: "btn", id: "exportJsonBtn", text: "Export JSON" }),
-        ),
-      ),
-      
-      // Score hero section
-      h("div", { class: "result-hero" },
-        h("div", { class: "score-circle" },
-          h("svg", { viewBox: "0 0 120 120" },
-            h("circle", { class: "score-circle-bg", cx: "60", cy: "60", r: "52" }),
-            h("circle", { class: "score-circle-fg", cx: "60", cy: "60", r: "52", style: `stroke-dasharray: ${circumference}; stroke-dashoffset: ${offset}` }),
+      );
+    });
+
+    const sheet = h("section", { class: `fit-sheet${firstView ? " motion-intro" : ""}`, "aria-labelledby": "fitTitle" },
+      h("div", { class: "fit-sheet-head" },
+        h("div", { class: "score-gauge" },
+          h("svg", { viewBox: "0 0 120 120", "aria-hidden": "true" },
+            h("circle", { class: "gauge-track", cx: "60", cy: "60", r: "50" }),
+            h("g", { class: "gauge-ticks" }, ...ticks),
+            h("circle", { class: "gauge-value", id: "fitRing", cx: "60", cy: "60", r: "50",
+              style: `stroke-dasharray:${circumference};stroke-dashoffset:${firstView ? circumference : targetOffset}` }),
           ),
-          h("div", { class: "score-label" },
-            h("b", { text: String(report.score) }),
-            h("small", { text: "OUT OF 100" }),
+          h("div", { class: "gauge-label" },
+            h("b", { text: String(score) }),
+            h("span", { text: "fit score" }),
           ),
         ),
-        h("div", { class: "verdict-info" },
-          h("span", { class: `verdict-pill ${verdictClass}`, text: report.verdict.label }),
-          h("h2", { class: "verdict-title", text: `${job.title}${job.company ? ` – ${job.company}` : ""}` }),
-          h("p", { class: "verdict-message", text: report.verdict.message }),
-          report.caps.length ? h("p", { class: "verdict-cap", text: `Score capped: ${report.caps[0]}` }) : null,
+        h("div", { class: "fit-verdict" },
+          h("span", { class: "fit-thread", "aria-hidden": "true" }),
+          h("div", null, statusStamp(score >= 70 ? "ready" : score >= 50 ? "partial" : "gap", report.verdict.label)),
+          h("h2", { id: "fitTitle", text: jobLine }),
+          h("p", { text: report.verdict.message }),
+          (report.caps || []).length ? h("p", { class: "fit-cap", text: `Score capped: ${report.caps[0]}` }) : null,
+        ),
+        h("div", { class: "fit-summary" },
+          h("div", null, h("b", { text: `${readiness}%` }), h("span", { text: "skills evidenced" })),
+          h("div", null, h("b", { text: String(roadmap.step_count) }), h("span", { text: "skills to build" })),
+          h("div", null, h("b", { text: String(roadmap.total_weeks) }), h("span", { text: `weeks at ${roadmap.hours_per_week} h/week` })),
         ),
       ),
-      
-      // Breakdown + Quick wins
-      h("div", { class: "grid-2" },
-        h("div", { class: "breakdown-card" },
-          h("h3", { class: "breakdown-title", text: "What's behind your score" }),
-          ...report.breakdown.map(b => h("div", { class: "bar-row" },
-            h("div", { class: "bar-label" },
-              h("span", { text: b.label }),
-              h("span", { text: `${b.points} / ${Math.round(b.weight * 100)} pts` }),
-            ),
-            h("div", { class: "bar" }, h("div", { style: `width: ${(b.value / b.weight) * 100}%` })),
-          )),
+      h("div", { class: "ledger-section" },
+        h("div", { class: "ledger-section-head" },
+          h("h3", { text: "Skill evidence" }),
+          h("span", { class: "ledger-note", text: "Claim, proof, status" }),
         ),
-        h("div", { class: "breakdown-card" },
-          h("h3", { class: "breakdown-title", text: "Small changes, stronger evidence" }),
-          report.quick_wins.length ? h("div", { class: "quick-wins-list" },
-            ...report.quick_wins.map((w, i) => {
-              const parts = w.split(".");
-              const title = parts[0] + ".";
-              const desc = parts.slice(1).join(".").trim();
-              return h("div", { class: "quick-win-item" },
-                h("div", { class: "quick-win-number", text: String(i + 1).padStart(2, "0") }),
-                h("div", { class: "quick-win-content" },
-                  h("div", { class: "quick-win-title", text: title }),
-                  h("div", { class: "quick-win-desc", text: desc }),
-                ),
-              );
-            }),
-          ) : h("p", { class: "hint", text: "No quick wins identified." }),
-          h("p", { class: "hint", style: "margin-top: 16px; font-size: 0.85rem;", text: "An estimate based on your resume—not a hiring decision." }),
-        ),
+        h("div", { class: "evidence-ledger" }, ...evidenceRows),
       ),
-      
-      // Skill fit table
-      h("div", { class: "skill-fit-card" },
-        h("div", { class: "skill-fit-header" },
-          h("h3", { class: "skill-fit-title", text: "Your skill fit" }),
-          h("span", { class: "skill-fit-evidence", text: `${report.readiness}% skill evidence` }),
-        ),
-        h("table", { class: "skill-table" },
-          h("thead", null,
-            h("tr", null,
-              h("th", { text: "SKILL" }),
-              h("th", { text: "EVIDENCE IN YOUR RESUME" }),
-              h("th", { text: "MATCH" }),
-            ),
-          ),
-          h("tbody", null,
-            ...[...report.required, ...report.preferred.map(r => ({ ...r, name: `${r.name} · optional` }))].map(r => {
-              const statusClass = r.status === "matched" ? "status-matched" : r.status === "partial" ? "status-weak" : "status-missing";
-              const statusText = r.status === "matched" ? "Matched" : r.status === "partial" ? "Weak signal" : "Missing";
-              const evidence = r.status === "matched" ? (r.strength === "applied" ? "Used in work" : "Listed in your resume") :
-                              r.status === "partial" ? (r.via ? `${r.via} experience may transfer` : "Partial evidence") :
-                              "No supporting evidence";
-              return h("tr", null,
-                h("td", { class: "skill-name", text: r.name }),
-                h("td", { class: "skill-evidence", text: evidence }),
-                h("td", null,
-                  h("div", { class: "skill-match-bar" }, h("div", { style: `width: ${r.your_level}%` })),
-                  h("span", { class: `skill-status ${statusClass}`, text: statusText }),
-                ),
-              );
-            }),
-          ),
-        ),
+      h("div", { class: "ledger-section" },
+        h("div", { class: "ledger-section-head" }, h("h3", { text: "What's behind the score" })),
+        h("div", { class: "score-ledger" }, ...scoreRows),
       ),
-      
-      // Roadmap preview
-      h("div", { class: "roadmap-preview" },
+    );
+
+    const result = h("div", { class: "results-container" },
+      h("div", { class: "results-header" },
+        h("div", { class: "page-eyebrow", text: "Analyzer" }),
+        h("h1", { class: "results-title", text: "Your fit, with the evidence" }),
+        h("p", { class: "results-subtitle", text: jobLine }),
+      ),
+      sheet,
+      h("section", { class: "actions-band" },
+        h("h2", { text: "Small changes, stronger evidence" }),
+        h("p", { class: "lede", text: "Ordered by impact. Each one gives a reviewer something concrete to check." }),
+        quickWins.length ? h("div", { class: "action-list" }, ...quickWins)
+          : h("p", { class: "hint", text: "No quick wins identified." }),
+        h("p", { class: "ledger-note", style: "margin-top:16px;display:block", text: "An estimate based on your resume, not a hiring decision." }),
+      ),
+      h("section", { class: "roadmap-preview" },
         h("div", { class: "roadmap-preview-header" },
           h("div", null,
             h("h3", { class: "roadmap-preview-title", text: "Close the gaps. Build the evidence." }),
-            h("p", { class: "roadmap-preview-subtitle", text: `${roadmap.step_count} skills · ${roadmap.total_hours} hours · ${roadmap.total_weeks} weeks at ${roadmap.hours_per_week} h/week` }),
+            h("p", { class: "roadmap-preview-subtitle",
+              text: `${roadmap.step_count} skills, ${roadmap.total_hours} hours, ${roadmap.total_weeks} weeks at ${roadmap.hours_per_week} h/week` }),
           ),
         ),
         h("div", { class: "roadmap-stats" },
-          ...roadmap.phases.flatMap(p => p.steps).slice(0, 4).map((st, i) => h("div", { class: `roadmap-stat-card ${st.priority === 'preferred' ? 'preferred' : ''}` },
-            h("div", { class: "roadmap-stat-number", text: String(i + 1).padStart(2, "0") }),
-            h("div", { class: "roadmap-stat-content" },
-              h("div", { class: "roadmap-stat-title", text: st.name }),
-              h("div", { class: "roadmap-stat-meta", text: `${st.hours} h · Week${st.end_week > st.start_week ? `s ${st.start_week}-${st.end_week}` : ` ${st.start_week}`}` }),
-              st.score_gain ? h("div", { class: "roadmap-stat-gain", text: `+${st.score_gain} pts · ${st.gain_per_hour}/h` }) : null,
+          ...roadmap.phases.flatMap(p => p.steps).slice(0, 4).map((st, i) => {
+            const weeks = st.end_week > st.start_week ? `Weeks ${st.start_week}-${st.end_week}` : `Week ${st.start_week}`;
+            return h("div", { class: `roadmap-stat-card ${st.priority === "preferred" ? "preferred" : ""}` },
+              h("div", { class: "roadmap-stat-number", text: String(i + 1).padStart(2, "0") }),
+              h("div", { class: "roadmap-stat-content" },
+                h("div", { class: "roadmap-stat-head" },
+                  h("div", { class: "roadmap-stat-title", text: st.name }),
+                  difficultyPill(st.difficulty),
+                ),
+                h("div", { class: "roadmap-stat-meta" },
+                  h("span", { text: `${st.hours} h` }),
+                  h("span", { text: weeks }),
+                ),
+                st.score_gain ? h("div", { class: "roadmap-stat-gain", text: `+${st.score_gain} pts, ${st.gain_per_hour}/h` }) : null,
                 verifyControl(st.slug),
-              st.project ? h("div", { class: "roadmap-stat-desc", text: st.project }) : null,
-            ),
-          )),
+              ),
+            );
+          }),
         ),
         h("div", { class: "roadmap-actions" },
           h("button", { class: "btn primary large", id: "openRoadmapBtn", text: "Open learning roadmap" }),
@@ -587,38 +612,22 @@
           ),
         ),
       ),
-      h("p", { class: "hint", style: "text-align: center; margin-top: 24px; font-size: 0.85rem;", text: "Your resume and job data are processed in memory and never stored on our servers." }),
+      h("p", { class: "hint", style: "text-align:center;margin-top:22px;font-size:.84rem", text: "Your resume and job data are processed in memory and never stored on our servers." }),
     );
+
+    if (firstView) {
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        const ring = document.getElementById("fitRing");
+        if (ring) ring.style.strokeDashoffset = String(targetOffset);
+      }));
+    }
+    return result;
   }
 
   function setupResultsActions(data) {
     $("#openRoadmapBtn")?.addEventListener("click", () => {
-      const doc = buildExport(data, state.analysisId);
-      const tm = store.get("tutmesh", { roadmaps: {}, order: [] });
-      const existing = findRoadmap(tm, doc);
-      if (existing) {
-        doc.id = existing;
-        tm.roadmaps[existing] = doc;
-      } else {
-        tm.order.unshift(doc.id);
-        tm.roadmaps[doc.id] = doc;
-      }
-      store.set("tutmesh", tm);
-      
-      // Auto-save to history
-      const history = store.get("history", []);
-      const entry = {
-        id: doc.id,
-        job: data.job,
-        report: data.report,
-        roadmap: data.roadmap,
-        saved_at: new Date().toISOString(),
-      };
-      const idx = history.findIndex(h => h.id === entry.id);
-      if (idx >= 0) history[idx] = entry; else history.unshift(entry);
-      store.set("history", history.slice(0, 20));
-      
-      window.location.href = "/tutmesh/";
+      // Full-detail preview first (design 09); TutMesh hand-off lives there.
+      window.location.href = "/roadmap/";
     });
     $("#saveHistoryBtn")?.addEventListener("click", () => {
       const history = store.get("history", []);
@@ -737,12 +746,9 @@
       h("div", { class: "results-container" },
         h("div", { class: "results-header" },
           h("div", null,
-            h("div", { class: "page-eyebrow", text: "MARKET VIEW" }),
+            h("div", { class: "page-eyebrow", text: "Market view" }),
             h("h1", { class: "results-title", text: "Where the market points" }),
-            h("p", { class: "results-subtitle", text: `${job_count} postings · average fit ${average_score}/100` }),
-          ),
-          h("div", { class: "results-header-actions" },
-            h("button", { class: "btn", id: "printReportBtn", text: "Print report" }),
+            h("p", { class: "results-subtitle", text: `${job_count} postings, average fit ${average_score}/100` }),
           ),
         ),
         h("div", { class: "result-hero" },
@@ -753,7 +759,7 @@
             ),
             h("div", { class: "score-label" },
               h("b", { text: String(Math.round(average_score)) }),
-              h("small", { text: "AVERAGE" }),
+              h("small", { text: "average fit" }),
             ),
           ),
           h("div", { class: "verdict-info" },
@@ -769,7 +775,7 @@
             h("div", { class: "demand-track" },
               h("div", { class: "demand-fill" + (d.has ? " has" : ""), style: `width:${Math.max(4, Math.round(d.demand * 100))}%` })),
             h("div", { class: "demand-meta", text: `${d.asked_in} of ${d.jobs_total} jobs` }),
-            h("span", { class: "status-pill " + (d.has ? "status-matched" : "status-missing"), text: d.has ? "You have it" : "Gap" }),
+            statusStamp(d.has ? "claimed" : "gap", d.has ? "CLAIMED" : "GAP"),
           )),
         ),
         h("section", { class: "card", style: "margin-top:20px" },
@@ -778,13 +784,22 @@
             ...steps.map((st, i) => h("div", { class: "roadmap-stat-card" },
               h("div", { class: "roadmap-stat-number", text: String(i + 1).padStart(2, "0") }),
               h("div", { class: "roadmap-stat-content" },
-                h("div", { class: "roadmap-stat-title", text: st.name }),
-                h("div", { class: "roadmap-stat-meta", text: `${st.hours} h · ${st.asked_in || 0}/${st.jobs_total || job_count} jobs` }),
-                st.score_gain ? h("div", { class: "roadmap-stat-gain", text: `+${st.score_gain} pts · ${st.gain_per_hour}/h` }) : null,
+                h("div", { class: "roadmap-stat-head" },
+                  h("div", { class: "roadmap-stat-title", text: st.name }),
+                  difficultyPill(st.difficulty),
+                ),
+                h("div", { class: "roadmap-stat-meta" },
+                  h("span", { text: `${st.hours} h` }),
+                  h("span", { text: `${st.asked_in || 0}/${st.jobs_total || job_count} jobs` })),
+                st.score_gain ? h("div", { class: "roadmap-stat-gain", text: `+${st.score_gain} pts, ${st.gain_per_hour}/h` }) : null,
                   verifyControl(st.slug),
               ),
             )),
           ),
+        ),
+        h("div", { class: "roadmap-actions", style: "margin-top:20px" },
+          h("button", { class: "btn", id: "printReportBtn", text: "Print report" }),
+          h("button", { class: "btn primary", text: "Back to analyzer", onclick: () => { window.location.href = "/app/"; } }),
         ),
         h("p", { class: "hint", style: "text-align:center;margin-top:20px;font-size:.85rem", text: "Your documents stay in memory; only public data is stored on the server." }),
       ),

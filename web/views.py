@@ -59,6 +59,11 @@ def index(request):
 
 
 @ensure_csrf_cookie
+def roadmap(request):
+    """Expanded learning roadmap between the fit report and TutMesh."""
+    return render(request, "web/roadmap.html")
+
+
 def result(request):
     """Analysis result page - shows fit summary only."""
     return render(request, "web/result.html")

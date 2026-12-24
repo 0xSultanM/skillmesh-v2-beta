@@ -119,23 +119,36 @@
   function renderMain() {
     const doc = current();
     $("#tmMain").hidden = !doc;
-    if (!doc) return;
+    if (!doc) { renderPageHeader(null); return; }
     const pct = pctDone(doc);
     const steps = doc.roadmap.phases.flatMap(p => p.steps);
     const done = steps.filter(s => doc.progress.steps[s.slug]).length;
 
-    // Roadmap selector card
+    renderPageHeader(doc);
     $("#tmTitle").textContent = [doc.job.title, doc.job.company].filter(Boolean).join(" – ") || "Untitled roadmap";
-    $("#tmSubtitle").textContent = `${doc.roadmap.step_count} steps · ${pct}% complete`;
+    $("#tmSubtitle").textContent = doc.summary?.score != null
+      ? `Fit score at export: ${doc.summary.score}/100${doc.summary.verdict ? `, ${doc.summary.verdict}` : ""}`
+      : "Learning roadmap";
     $("#tmProgress").style.width = `${pct}%`;
-    $("#tmProgressText").textContent = `${pct}% complete · ${done} of ${steps.length} steps`;
-
-    // Second roadmap card
-    $("#tmTitle2").textContent = [doc.job.title, doc.job.company].filter(Boolean).join(" – ") || "Untitled roadmap";
-    $("#tmSubtitle2").textContent = doc.summary?.score != null ? `Fit score at export: ${doc.summary.score}/100 · ${doc.summary.verdict || ""}` : "Learning roadmap";
+    $("#tmProgressText").textContent = `${pct}% complete, ${done} of ${steps.length} steps`;
 
     renderStats();
     renderSteps(doc);
+  }
+
+  function renderPageHeader(doc) {
+    const title = $("#tmPageTitle"), sub = $("#tmPageSubtitle");
+    if (!title || !sub) return;
+    if (!doc) {
+      title.textContent = "Small steps. Real progress.";
+      sub.textContent = "Build the skills you need, one focused session at a time.";
+      return;
+    }
+    const steps = doc.roadmap.phases.flatMap(p => p.steps);
+    const hours = steps.reduce((n, s) => n + (Number(s.hours) || 0), 0);
+    const job = [doc.job.title, doc.job.company].filter(Boolean).join(" – ") || "Learning roadmap";
+    title.textContent = "Your path to the next role";
+    sub.textContent = `${job}, ${steps.length} steps${hours ? `, ${hours} hours` : ""}`;
   }
 
   function fmtTime(mins) {
@@ -151,8 +164,11 @@
     const videoGoalMin = Math.round(GOALS.video / 60);
     const readGoalMin = Math.round(GOALS.read / 60);
 
-    // Streak subtitle
-    $("#streakSubtitle").textContent = `Watch ${videoGoalMin} minutes or read ${readGoalMin} minutes to earn a streak day.`;
+    // Streak headline + subtitle
+    const streakTitleEl = $("#streakTitle");
+    const streakSubEl = $("#streakSubtitle");
+    if (streakTitleEl) streakTitleEl.textContent = s.current > 0 ? `You're on a ${s.current}-day streak.` : "Your next streak starts today.";
+    if (streakSubEl) streakSubEl.textContent = `${s.current} day streak, best ${s.best} ${s.best === 1 ? "day" : "days"}`;
 
     // Goal display bars
     const watchTimeEl = $("#watchTime");
@@ -197,7 +213,7 @@
       const lvl = m <= 0 ? 0 : !earned ? 1 : m < 20 ? 2 : m < 45 ? 3 : 4;
       const label = d.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric" });
       cells.push(h("div", { class: `heatmap-cell l${lvl}${earned ? " earned" : ""}`, style: `grid-column:${col + 1};grid-row:${dow + 2}`,
-        title: `${label}: ${m ? `${Math.round(v / 60)} min video, ${Math.round(r / 60)} min reading` : "no tracked study"}${earned ? " · streak day ✓" : ""}` }));
+        title: `${label}: ${m ? `${Math.round(v / 60)} min video, ${Math.round(r / 60)} min reading` : "no tracked study"}${earned ? ", streak day ✓" : ""}` }));
     }
     if (months.length > 1 && months[1].col - months[0].col < 3) months.shift(); // a clipped first month would overlap the next label
     const last = months[months.length - 1];
@@ -213,9 +229,9 @@
     const total = Math.floor((video + read) / 60);
     const w = activity.weeks();
     $("#totalTracked").textContent = `${total.toLocaleString()} min`;
-    $("#totalTrackedSub").textContent = `${Math.floor(video / 60).toLocaleString()} watched · ${Math.floor(read / 60).toLocaleString()} read`;
+    $("#totalTrackedSub").textContent = `${Math.floor(video / 60).toLocaleString()} watched, ${Math.floor(read / 60).toLocaleString()} read`;
     $("#weeklyStreak").textContent = w.current;
-    $("#weeklyStreakSub").textContent = `${w.current === 1 ? "1 week" : `${w.current} weeks`} · ${w.thisWeek} of 7 days this week`;
+    $("#weeklyStreakSub").textContent = `${w.current === 1 ? "1 week" : `${w.current} weeks`}, ${w.thisWeek} of 7 days this week`;
     map.setAttribute("aria-label", `Study activity for the past 12 months: ${total} minutes tracked, ${w.current}-week streak`);
   }
 
@@ -247,7 +263,7 @@
       // Dynamic phase numbering based on actual order
       phaseIndex++;
       const phaseNum = String(phaseIndex).padStart(2, "0");
-      const phaseTitle = ph.title.includes(":") ? ph.title.split(":").slice(1).join(":").trim().toUpperCase() : ph.title.toUpperCase();
+      const phaseTitle = ph.title.includes(":") ? ph.title.split(":").slice(1).join(":").trim() : ph.title;
       
       // Sort steps: incomplete first, completed last
       const sortedSteps = [...ph.steps].sort((a, b) => {
@@ -259,7 +275,7 @@
       
       return h("section", { class: `phase phase-${ph.key}` },
         h("div", { class: "phase-head" },
-          h("span", { class: "phase-label", text: `PHASE ${phaseNum} / ${phaseTitle}` })),
+          h("span", { class: "phase-label", text: `Phase ${Number(phaseNum)}: ${phaseTitle}` })),
         h("div", { class: "timeline" }, ...sortedSteps.map(st => {
           n++;
           return shown(st) ? stepCard(doc, st, n) : null;
@@ -269,6 +285,14 @@
       : [h("p", { class: "hint steps-empty", text: all.length === doneAll && hideDone && !diffSel.size
           ? "Everything is completed. Turn off \u201cHide completed\u201d to see the steps again."
           : "No steps match these filters." })]));
+  }
+
+  function tierLabel(st) {
+    const p = String(st.priority || "").toLowerCase();
+    if (p === "foundation") return "Foundation";
+    if (p === "nice" || p === "preferred") return "Nice-to-have";
+    if (!p) return "Required";
+    return p[0].toUpperCase() + p.slice(1);
   }
 
   function stepCard(doc, st, n) {
@@ -293,30 +317,41 @@
     let t;
     notes.addEventListener("input", () => { clearTimeout(t); t = setTimeout(() => { p.notes[st.slug] = notes.value; save(); }, 400); });
 
+    const hasNote = !!(p.notes[st.slug] || "").trim();
+    const notesToggle = h("button", { type: "button", class: "notes-toggle", "aria-expanded": String(hasNote) }, hasNote ? "Notes" : "+ Add notes");
+    notesToggle.addEventListener("click", () => {
+      const open = notesToggle.nextElementSibling.hidden;
+      notesToggle.nextElementSibling.hidden = !open;
+      notesToggle.setAttribute("aria-expanded", String(open));
+      if (open) notes.focus();
+    });
+
     card.append(
       h("div", { class: "step-main" },
         h("header", { class: "step-header" },
           h("div", { class: "step-heading" }, cb, h("label", { for: id, class: "step-title", text: st.name })),
           difficultyPill(st.difficulty)),
-        h("div", { class: "step-meta" },
-          h("span", { text: `${st.reason} \u00b7 ~${st.hours} h \u00b7 Week ${st.start_week}${st.end_week > st.start_week ? `\u2013${st.end_week}` : ""}${resTotal ? ` \u00b7 ${resDone}/${resTotal} resources` : ""}${studied ? ` \u00b7 ${studied} min studied` : ""}` })),
+        h("div", { class: "step-meta", title: st.reason || "" },
+          ...[
+            tierLabel(st),
+            `${st.hours} h`,
+            `Week ${st.start_week}${st.end_week > st.start_week ? `\u2013${st.end_week}` : ""}`,
+            resTotal ? `${resDone}/${resTotal} resources` : null,
+            studied ? `${studied} min studied` : null,
+          ].filter(Boolean).map(part => h("span", { text: part }))),
         st.project ? h("div", { class: "step-project" },
-          h("span", { class: "proj-label", text: "PROVE IT" }),
+          h("span", { class: "proj-label", text: "Proof project" }),
           h("p", { text: st.project })) : null,
         resourceTabs(st.resources, {
+          collapsed: true,
           checked: url => !!p.resources[url],
           onCheck: (url, on) => { if (on) p.resources[url] = true; else delete p.resources[url]; save(); renderMain(); },
           timeFor: url => (p.time || {})[url] || 0,
           topicChecked: key => !!(p.topics || {})[`${st.slug}|${key}`],
           onTopicCheck: (key, on) => { p.topics ||= {}; if (on) p.topics[`${st.slug}|${key}`] = true; else delete p.topics[`${st.slug}|${key}`]; save(); },
         }),
-        h("div", { class: "notes-section" },
-          h("div", { class: "notes-header" },
-            h("span", { class: "notes-icon", text: "📝" }),
-            h("span", { class: "notes-title", text: "Notes" }),
-          ),
-          notes,
-        ),
+        notesToggle,
+        h("div", { class: "notes-body", hidden: !hasNote }, notes),
       ),
     );
     return card;
@@ -454,7 +489,7 @@
       item.className = `roadmap-dropdown-item ${id === currentId ? "active" : ""}`;
       item.innerHTML = `
         <div class="roadmap-dropdown-item-title">${doc.job.title || "Untitled roadmap"}</div>
-        <div class="roadmap-dropdown-item-meta">${doc.job.company || ""} · ${doc.roadmap.step_count} steps</div>
+        <div class="roadmap-dropdown-item-meta">${doc.job.company || ""}, ${doc.roadmap.step_count} steps</div>
       `;
       item.addEventListener("click", () => {
         select(id);

@@ -860,3 +860,18 @@ class TopicQueryTests(SimpleTestCase):
         from resources.topics import _queries
         self.assertEqual(_queries("Git & Version Control", ["Git & Version Control", "git", "github"]), ["Git & Version Control", "Git"])
         self.assertEqual(_queries("State Management (Redux)", ["State Management (Redux)", "redux"]), ["State Management (Redux)", "State Management", "redux"])
+
+
+class QuickWinTests(SimpleTestCase):
+    def setUp(self):
+        invalidate_index()
+
+    def test_transfer_advice_is_merged_per_source_skill(self):
+        job = {"required": [{"slug": "postgresql", "name": "PostgreSQL", "known": True},
+                            {"slug": "sql", "name": "SQL", "known": True}], "preferred": []}
+        prof = {"skills": [{"slug": "mysql", "name": "MySQL", "strength": "listed"}]}
+        wins = scoring.score(job, prof)["quick_wins"]
+        transfers = [w for w in wins if w.startswith("Highlight your MySQL")]
+        self.assertEqual(len(transfers), 1, wins)
+        self.assertIn("PostgreSQL", transfers[0])
+        self.assertIn("SQL", transfers[0])

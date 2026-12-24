@@ -11,43 +11,58 @@
 <div class="tutmesh-header">
   <div>
     <div class="page-eyebrow">TutMesh</div>
-    <h1 class="tutmesh-title">Keep your momentum</h1>
-    <p class="tutmesh-subtitle">Your learning activity and today's streak goal, in one place.</p>
+    <h1 class="page-title tutmesh-title" id="tmPageTitle">Small steps. Real progress.</h1>
+    <p class="page-subtitle tutmesh-subtitle" id="tmPageSubtitle">Build the skills you need, one focused session at a time.</p>
   </div>
 </div>
 
 <!-- Empty state (shown when no roadmaps) -->
-<div id="tmEmpty" class="card" style="text-align: center; padding: 60px 20px;">
-  <div class="empty-icon">↗</div>
-  <h2 class="empty-title">Your next chapter starts here.</h2>
-  <p class="empty-message">Import a roadmap exported from SkillMesh,<br>or open your analysis in TutMesh to get started.</p>
-  
-  <label class="dropzone" id="importDrop" tabindex="0" style="max-width: 400px; margin: 0 auto 20px;">
-    <input type="file" id="importFile" accept=".json" hidden>
-    <strong>Import roadmap (.json)</strong>
-    <span>Drop a file here or click to browse</span>
-  </label>
-  
-  <a href="{% url 'index' %}" class="btn primary large">Go to analyzer →</a>
+<div id="tmEmpty">
+  <div class="card tm-empty-card">
+    <div class="tm-empty-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><path class="mesh-line" d="M6 10h20M6 16h20M6 22h20M10 6v20M16 6v20M22 6v20"/><circle class="mesh-dot" cx="10" cy="10" r="1.6"/><circle class="mesh-dot" cx="16" cy="16" r="1.6"/><circle class="mesh-dot" cx="22" cy="22" r="1.6"/></svg></div>
+    <h2 class="tm-empty-title">Your next chapter starts here.</h2>
+    <p class="tm-empty-copy">Import a roadmap exported from SkillMesh,<br>or open your analysis in TutMesh to get started.</p>
+
+    <label class="tm-import" id="importDrop" tabindex="0">
+      <input type="file" id="importFile" accept=".json" hidden>
+      <span class="tm-import-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5"/><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg> Import roadmap (.json)</span>
+      <span class="tm-import-hint">Drop a file here or click to browse</span>
+    </label>
+
+    <a href="{% url 'index' %}" class="btn primary large">Go to analyzer</a>
+  </div>
+
+  <div class="tm-trust">
+    <h2>A learning space that belongs to you.</h2>
+    <p>Your progress, notes and streak stay in this browser. Nothing is uploaded.</p>
+  </div>
 </div>
 
 <!-- Main content (shown when roadmaps exist) -->
 <div id="tmMain" hidden>
-  <!-- Roadmap selector card -->
-  <div class="card" style="margin-bottom: 24px;">
-    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;">
-      <div>
-        <div style="font-size: 0.7rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px;">Your Roadmap</div>
-        <h2 id="tmTitle" style="font-size: 1.25rem; font-weight: 700; margin: 0;">Software Engineer – Frontend (Contract)</h2>
-        <p id="tmSubtitle" style="font-size: 0.9rem; color: var(--muted); margin: 4px 0 0;">4 steps · 0% complete</p>
-      </div>
-      <div style="display: flex; gap: 12px; align-items: center;">
-        <button class="btn primary" id="exportJsonProgressBtn">Export With Progress</button>
-        <div style="position: relative;">
-          <button class="btn" id="switchRoadmapBtn">Switch roadmap ▾</button>
-          <div id="roadmapDropdown" class="roadmap-dropdown" hidden></div>
+  <!-- Roadmap card -->
+  <div class="card tm-roadmap-card">
+    <div class="tm-roadmap-head">
+      <div class="tm-roadmap-info">
+        <div class="tm-eyebrow-row">
+          <span class="tm-eyebrow">Your roadmap</span>
+          <div class="tm-switch">
+            <button class="tm-text-btn" id="switchRoadmapBtn" type="button">Switch roadmap</button>
+            <div id="roadmapDropdown" class="roadmap-dropdown" hidden></div>
+          </div>
         </div>
+        <h2 class="tm-roadmap-title" id="tmTitle">Software Engineer – Frontend (Contract)</h2>
+        <p class="tm-roadmap-sub" id="tmSubtitle">4 steps, 0% complete</p>
       </div>
+      <div class="tm-roadmap-actions">
+        <button class="btn" id="exportJsonProgressBtn">Export JSON</button>
+        <button class="btn" id="exportPdfBtn">Export PDF</button>
+        <button class="tm-delete" id="removeRoadmapBtn" type="button">Remove</button>
+      </div>
+    </div>
+    <div class="tm-progress-row">
+      <div class="progress tm-progress"><div id="tmProgress" style="width: 0%"></div></div>
+      <span class="tm-progress-text" id="tmProgressText">0% complete, 0 of 4 steps</span>
     </div>
   </div>
 
@@ -55,12 +70,12 @@
   <div class="streak-card">
     <div class="streak-header">
       <div>
-        <h2 class="streak-title">Today's streak goal</h2>
-        <p class="streak-subtitle" id="streakSubtitle">Watch 30 minutes or read 15 minutes to earn a streak day.</p>
+        <h2 class="streak-title" id="streakTitle">Your next streak starts today.</h2>
+        <p class="streak-subtitle" id="streakSubtitle">0 day streak, best 0 days</p>
       </div>
-      <button class="btn" id="editGoalBtn">Edit goal</button>
+      <button class="btn small" id="editGoalBtn" aria-expanded="false">Edit goal</button>
     </div>
-    
+
     <div id="goalDisplay">
       <div class="streak-goals">
         <div class="streak-goal">
@@ -72,55 +87,53 @@
           <div class="streak-goal-bar"><div id="readBar" style="width: 0%"></div></div>
         </div>
       </div>
-      <p style="font-size: 0.85rem; color: var(--muted); margin-top: 16px;">Time only counts while you're active in a video player or reader.</p>
+      <p class="streak-note">Time only counts while you're active in a video player or reader.</p>
     </div>
-    
+
     <div id="goalEdit" hidden>
-      <p style="font-size: 0.95rem; color: var(--text-secondary); margin: 0 0 20px;">Set a daily goal that fits your schedule. You can adjust it anytime.</p>
-      <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 24px; margin-bottom: 24px;">
+      <p class="streak-note" style="margin-top: 0;">Set a daily goal that fits your schedule. You can adjust it anytime.</p>
+      <div class="streak-goal-fields">
         <div>
-          <label style="font-size: 0.9rem; color: var(--text); font-weight: 600; display: block; margin-bottom: 8px;">Watch (minutes)</label>
+          <label for="watchGoalInput">Watch (minutes)</label>
           <input type="number" id="watchGoalInput" value="30" min="1" max="240">
         </div>
         <div>
-          <label style="font-size: 0.9rem; color: var(--text); font-weight: 600; display: block; margin-bottom: 8px;">Read (minutes)</label>
+          <label for="readGoalInput">Read (minutes)</label>
           <input type="number" id="readGoalInput" value="15" min="1" max="240">
         </div>
       </div>
-      <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
+      <div class="streak-goal-actions">
         <button class="btn primary" id="saveGoalBtn">Save goal</button>
         <button class="btn" id="cancelGoalBtn">Cancel</button>
-        <button class="btn" id="resetGoalBtn" style="margin-left: auto;">Reset to 10 / 5 min</button>
+        <button class="btn" id="resetGoalBtn">Reset to 10 / 5 min</button>
       </div>
-      <p style="font-size: 0.85rem; color: var(--muted); margin-top: 16px;">Time is tracked automatically while you study. You can edit the goal, not the elapsed time.</p>
+      <p class="streak-note">Time is tracked automatically while you study. You can edit the goal, not the elapsed time.</p>
     </div>
   </div>
 
-  <!-- Study activity with metrics -->
-  <div class="card" style="margin-bottom: 32px;">
-    <h2 style="font-size: 1.25rem; font-weight: 700; margin: 0 0 4px;">Study activity</h2>
-    <p style="font-size: 0.9rem; color: var(--muted); margin: 0 0 24px;">Past 12 months · minutes watched + read</p>
-    
-    <!-- 3 metric cards in a row -->
-    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 24px;">
+  <!-- Study activity -->
+  <div class="card tm-activity-card">
+    <h2 class="tm-section-title">Study activity</h2>
+    <p class="tm-section-sub">Past 12 months, minutes watched and read</p>
+
+    <div class="tm-metrics">
       <div class="metric-card">
-        <div class="metric-label">Day Streak</div>
+        <div class="metric-label">Day streak</div>
         <div class="metric-value" id="dayStreak">0</div>
         <div class="metric-sub" id="dayStreakSub">Best: 0 day</div>
       </div>
       <div class="metric-card">
-        <div class="metric-label">Total Tracked</div>
+        <div class="metric-label">Total tracked</div>
         <div class="metric-value" id="totalTracked">0 min</div>
-        <div class="metric-sub" id="totalTrackedSub">0 watched · 0 read</div>
+        <div class="metric-sub" id="totalTrackedSub">0 watched, 0 read</div>
       </div>
       <div class="metric-card">
-        <div class="metric-label">Weekly Streak</div>
+        <div class="metric-label">Weekly streak</div>
         <div class="metric-value" id="weeklyStreak">0</div>
         <div class="metric-sub" id="weeklyStreakSub">0 of 7 days this week</div>
       </div>
     </div>
-    
-    <!-- Heatmap -->
+
     <div class="heatmap" id="heatmap"></div>
     <div class="heatmap-legend">
       <span>Less</span>
@@ -133,45 +146,22 @@
     </div>
   </div>
 
-  <!-- Second roadmap card for export/remove -->
-  <div class="card" style="margin-bottom: 24px;">
-    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;">
-      <div>
-        <div style="font-size: 0.7rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px;">Your Roadmap</div>
-        <h2 id="tmTitle2" style="font-size: 1.25rem; font-weight: 700; margin: 0;">Software Engineer – Frontend (Contract)</h2>
-        <p id="tmSubtitle2" style="font-size: 0.9rem; color: var(--muted); margin: 4px 0 0;">Fit score at export: 57/100 · Stretch</p>
-      </div>
-      <div style="display: flex; gap: 12px;">
-        <button class="btn primary" id="exportPdfBtn">Export PDF</button>
-        <button class="btn danger" id="removeRoadmapBtn">Remove</button>
-      </div>
-    </div>
-    <div class="progress" style="margin-top: 16px;">
-      <div id="tmProgress" style="width: 0%"></div>
-    </div>
-    <div style="text-align: right; font-size: 0.85rem; color: var(--muted); margin-top: 4px;">
-      <span id="tmProgressText">0% complete · 0 of 4 steps</span>
+  <!-- Learning steps -->
+  <div class="tm-steps-head">
+    <h2 class="tm-section-title" style="margin: 0;">Your learning steps</h2>
+    <div class="tm-steps-filters">
+      <button class="btn small diff-toggle diff-easy" aria-pressed="true">Easy <b id="easyCount">0</b></button>
+      <button class="btn small diff-toggle diff-medium" aria-pressed="true">Medium <b id="mediumCount">0</b></button>
+      <button class="btn small diff-toggle diff-hard" aria-pressed="true">Hard <b id="hardCount">0</b></button>
+      <label class="switch compact tm-hide-done">
+        <input type="checkbox" id="hideCompleted">
+        <div class="switch-track"><div class="switch-thumb"></div></div>
+        <div class="switch-text"><b>Hide completed</b></div>
+      </label>
     </div>
   </div>
 
-  <!-- Learning steps -->
-  <div style="margin-bottom: 24px;">
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 12px;">
-      <h2 style="font-size: 1.25rem; font-weight: 700; margin: 0;">Your learning steps</h2>
-      <div style="display: flex; gap: 8px; align-items: center;">
-        <button class="btn small diff-toggle diff-easy" aria-pressed="true">Easy · <b id="easyCount">0</b></button>
-        <button class="btn small diff-toggle diff-medium" aria-pressed="true">Medium · <b id="mediumCount">0</b></button>
-        <button class="btn small diff-toggle diff-hard" aria-pressed="true">Hard · <b id="hardCount">0</b></button>
-        <label class="switch compact" style="margin-left: 12px;">
-          <input type="checkbox" id="hideCompleted">
-          <div class="switch-track"><div class="switch-thumb"></div></div>
-          <div class="switch-text"><b>Hide completed</b></div>
-        </label>
-      </div>
-    </div>
-    
-    <div id="tmSteps"></div>
-  </div>
+  <div id="tmSteps"></div>
 </div>
 
 <!-- Video player modal -->
@@ -184,7 +174,7 @@
     <div class="modal-body">
       <div id="videoMount" style="aspect-ratio: 16/9; background: #000;"></div>
       <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 16px;">
-        <span id="videoStatus" style="font-size: 0.9rem; color: var(--muted);">Paused · Time counts while the video is playing</span>
+        <span id="videoStatus" style="font-size: 0.9rem; color: var(--muted);">Paused, time counts while the video is playing</span>
         <a href="#" id="videoExternal" target="_blank" rel="noopener" style="font-size: 0.9rem; color: var(--primary);">Open on YouTube ↗</a>
       </div>
     </div>
@@ -237,7 +227,7 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="{% static 'web/common.js' %}?v=17"></script>
-<script src="{% static 'web/media.js' %}?v=15"></script>
-<script src="{% static 'web/tutmesh.js' %}?v=15"></script>
+<script src="{% static 'web/common.js' %}?v=20"></script>
+<script src="{% static 'web/media.js' %}?v=17"></script>
+<script src="{% static 'web/tutmesh.js' %}?v=19"></script>
 {% endblock %}

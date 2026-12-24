@@ -191,18 +191,32 @@ def quick_wins(required_rows: list[dict], preferred_rows: list[dict], github_use
     for r in required_rows + preferred_rows:
         if r.get("relation") == "exact" and (r.get("sources") or []) == ["github"]:
             wins.append(f"Your GitHub shows {r['name']} but your resume doesn't mention it. Add it to your resume.")
+    # One transfer suggestion per source skill (MySQL -> PostgreSQL and SQL is
+    # a single piece of advice, not two identical ones).
+    transfers: dict[str, list[str]] = {}
+    for r in required_rows + preferred_rows:
+        if r["status"] == "partial" and r.get("via"):
+            bucket = transfers.setdefault(r["via"], [])
+            if r["name"] not in bucket:
+                bucket.append(r["name"])
     for r in required_rows:
         if github_used and r.get("relation") == "exact" and (r.get("sources") or []) == ["resume"]:
             wins.append(f"No public code backs up {r['name']}. A small public repo would let recruiters verify it.")
         elif r["status"] == "matched" and r.get("strength") == "listed" and not r.get("via"):
             wins.append(f"You list {r['name']} but don't show using it. Add a project or job bullet with a concrete result.")
-        elif r["status"] == "partial" and r.get("via"):
-            wins.append(f"Highlight your {r['via']} experience; it transfers to {r['name']}. Mention it next to {r['name']} in your summary.")
+    for via, targets in transfers.items():
+        listed = ", ".join(targets[:3])
+        wins.append(f"Highlight your {via} experience; it transfers to {listed}. Mention it next to them in your summary.")
     for r in preferred_rows:
         info = idx.get(r["slug"])
         if r["status"] == "missing" and info and info.learn_hours <= 10:
             wins.append(f"{r['name']} is a nice-to-have you can pick up in about {info.learn_hours} hours.")
-    return wins[:8]
+    seen, unique = set(), []
+    for w in wins:
+        if w not in seen:
+            seen.add(w)
+            unique.append(w)
+    return unique[:8]
 
 
 def score(job: dict, profile: dict) -> dict:

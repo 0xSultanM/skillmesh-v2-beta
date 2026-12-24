@@ -15,7 +15,7 @@
 </div>
 
 <div class="callout success">
-  <div class="callout-title">✓ Saved in this browser, never on our servers.</div>
+  <div class="callout-title">Saved in this browser, never on our servers.</div>
   <p>Your analyses and roadmap progress stay on this device.</p>
 </div>
 
@@ -26,19 +26,19 @@
   </div>
   
   <div id="historyEmpty" class="empty-state">
-    <div class="empty-icon">↺</div>
+    <div class="empty-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><path class="mesh-line" d="M6 10h20M6 16h20M6 22h20M10 6v20M16 6v20M22 6v20"/><circle class="mesh-dot" cx="10" cy="10" r="1.6"/><circle class="mesh-dot" cx="16" cy="16" r="1.6"/><circle class="mesh-dot" cx="22" cy="22" r="1.6"/></svg></div>
     <h3 class="empty-title">A fresh start.</h3>
     <p class="empty-message">You haven't saved an analysis yet.<br>Analyze a job, then save your report to come back to it.</p>
-    <a href="{% url 'index' %}" class="btn primary large">Analyze a job →</a>
+    <a href="{% url 'index' %}" class="btn primary large">Analyze a job</a>
   </div>
   
   <div id="historyList" hidden>
     <table class="history-table">
       <thead>
         <tr>
-          <th>OPPORTUNITY</th>
-          <th>FIT SCORE</th>
-          <th>SAVED</th>
+          <th>Opportunity</th>
+          <th>Fit score</th>
+          <th>Saved</th>
           <th></th>
         </tr>
       </thead>
@@ -48,7 +48,7 @@
 </div>
 
 <div class="card" style="margin-top: 24px;">
-  <div style="display: flex; justify-content: space-between; align-items: center;">
+  <div class="control-row">
     <div>
       <h3 style="font-size: 1.1rem; font-weight: 700; margin: 0 0 4px;">You're in control</h3>
       <p style="font-size: 0.9rem; color: var(--muted); margin: 0;">Remove saved reports and roadmap progress from this browser.</p>
@@ -59,6 +59,6 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="{% static 'web/common.js' %}?v=17"></script>
-<script src="{% static 'web/history.js' %}?v=1"></script>
+<script src="{% static 'web/common.js' %}?v=20"></script>
+<script src="{% static 'web/history.js' %}?v=4"></script>
 {% endblock %}

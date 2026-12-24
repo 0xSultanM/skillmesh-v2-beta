@@ -1,7 +1,7 @@
 /* Skill verification quiz. Depends on common.js (window.SM). */
 (() => {
   "use strict";
-  const { $, h, store, post, toast } = window.SM;
+  const { $, h, store, post, toast, statusStamp } = window.SM;
   const app = $("#quizApp");
   if (!app) return;
 
@@ -75,9 +75,9 @@
     stopTimer();
     app.replaceChildren(
       h("div", { class: "quiz-result" },
-        h("span", { class: "stamp-verified-badge", text: "VERIFIED" }),
+        statusStamp("verified", "VERIFIED"),
         h("h1", { class: "quiz-title", text: `${name} verified at 70+` }),
-        h("p", { class: "quiz-sub", text: `Score ${res.score}% · pass mark 70%. This now counts as evidence in your fit score.` }),
+        h("p", { class: "quiz-sub", text: `Score ${res.score}%, pass mark 70%. This now counts as evidence in your fit score.` }),
         h("p", { class: "quiz-note", text: "Passed assessments are merged into every analysis as a verified source, and appear as brass stamps on your roadmap cards." }),
         h("div", { class: "quiz-actions" },
           h("a", { class: "btn primary", href: "/app/", text: "Analyze with this evidence" }),
@@ -102,7 +102,7 @@
     app.replaceChildren(
       h("div", { class: "quiz-result" },
         h("h1", { class: "quiz-title", text: "Not verified yet" }),
-        h("p", { class: "quiz-sub", text: `Score ${res.score}% · pass mark is 70%. Review the misses below, then try a new set.` }),
+        h("p", { class: "quiz-sub", text: `Score ${res.score}%, pass mark is 70%. Review the misses below, then try a new set.` }),
         res.missed && res.missed.length
           ? h("div", { class: "quiz-missed" },
               h("h2", { class: "quiz-missed-title", text: "Review these" }),
@@ -123,7 +123,7 @@
     const form = h("form", { class: "quiz-form" },
       h("div", { class: "quiz-head" },
         h("h1", { class: "quiz-title", text: `Verify ${data.skill.name}` }),
-        h("p", { class: "quiz-sub", text: `${data.questions.length} questions · pass mark ${data.pass_mark}% · graded on the server, answers never leave it` }),
+        h("p", { class: "quiz-sub", text: `${data.questions.length} questions, pass mark ${data.pass_mark}%, graded on the server; answers never leave it` }),
       ),
       ...data.questions.map((q, i) => {
         const groupId = `qg-${q.id}`;

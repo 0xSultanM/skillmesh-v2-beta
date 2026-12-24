@@ -145,7 +145,7 @@
       el.replaceChildren(
         h("div", { class: `goal-streak ${earned ? "earned" : ""}` },
           h("span", { class: "flame", "aria-hidden": "true", text: "🔥" }),
-          h("b", { text: String(s.current) }), h("span", { text: compact ? "day streak" : "day streak · best " + s.best }),
+          h("b", { text: String(s.current) }), h("span", { text: compact ? "day streak" : "day streak, best " + s.best }),
           earned ? h("span", { class: "goal-badge", text: "Today ✓" }) : null),
         bar("Watch", "🎬", v, GOALS.video, "video"),
         h("span", { class: "goal-or", text: "or" }),
@@ -282,7 +282,7 @@
     doc.body.className = document.documentElement.dataset.theme === "dark" ? "dark" : "light";
     const el = (tag, text, attrs = {}) => { const e = doc.createElement(tag); if (text != null) e.textContent = text; Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, v)); return e; };
     const main = el("main");
-    main.append(el("p", `${art.site} · ~${art.minutes} min read`, { class: "meta" }), el("h1", art.title || ""));
+    main.append(el("p", `${art.site}, ~${art.minutes} min read`, { class: "meta" }), el("h1", art.title || ""));
     let list = null, ordered = null;
     for (const b of art.blocks) {
       if (b.type !== "li") list = null;
@@ -343,7 +343,7 @@
       const on = active();
       if (mode === "original") confirmBtn.hidden = Date.now() - lastConfirm < CONFIRM_MS - 30_000;
       else confirmBtn.hidden = true;
-      status.textContent = on ? (mode === "original" ? "● Tracking reading time · we'll check in every 3 min" : "● Tracking reading time")
+      status.textContent = on ? (mode === "original" ? "● Tracking reading time, we'll check in every 3 min" : "● Tracking reading time")
         : mode === "original" ? "Paused: confirm you're still reading"
         : "Paused: scroll or move the mouse to keep counting";
       status.classList.toggle("on", on);
