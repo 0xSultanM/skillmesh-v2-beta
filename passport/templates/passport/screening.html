@@ -19,7 +19,7 @@
     <div class="chips" style="margin-bottom:24px">
       <a class="chip" href="{% url 'screening' %}"{% if not active_skill %} style="border-color:var(--teal);color:var(--teal)"{% endif %}>All skills</a>
       {% for t in top_skills %}
-      <a class="chip" href="{% url 'screening' %}?skill={{ t.slug }}"{% if active_skill == t.slug %} style="border-color:var(--teal);color:var(--teal)"{% endif %}>{{ t.name }} · {{ t.n }}</a>
+      <a class="chip" href="{% url 'screening' %}?skill={{ t.slug }}"{% if active_skill == t.slug %} style="border-color:var(--teal);color:var(--teal)"{% endif %}>{{ t.name }} ({{ t.n }})</a>
       {% endfor %}
     </div>
     {% endif %}
@@ -35,11 +35,11 @@
         {% if e.headline %}<p class="screening-headline">{{ e.headline }}</p>{% endif %}
         <div class="chips">
           {% for s in e.skills|slice:":8" %}
-          <span class="chip">{{ s.name }} · {{ s.level }}+</span>
+          <span class="chip">{{ s.name }}, {{ s.level }}+</span>
           {% endfor %}
         </div>
-        <p class="micro" style="margin-top:14px">Updated {{ e.updated_at }} · identity withheld</p>
-        <a class="btn btn-secondary btn-sm" style="margin-top:14px" href="{% url 'verification' %}">Contact requests — pilot</a>
+        <p class="micro" style="margin-top:14px">Updated {{ e.updated_at }}. Identity withheld.</p>
+        <a class="btn btn-secondary btn-sm" style="margin-top:14px" href="{% url 'recruiter-login' %}">Recruiter sign in</a>
       </article>
       {% endfor %}
     </div>

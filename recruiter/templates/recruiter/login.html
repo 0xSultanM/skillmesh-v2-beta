@@ -1,0 +1,32 @@
+{% extends "recruiter/base.html" %}
+
+{% block title %}Sign in — Recruiter workspace{% endblock %}
+
+{% block content %}
+<div class="rec-login">
+  <div class="card rec-login-card">
+    <span class="stamp stamp-verified">INVITE-ONLY</span>
+    <h1>Recruiter sign in</h1>
+    <p class="lead">Access is created by the SkillMesh team. There is no self-signup.</p>
+
+    <form method="post" action="{% url 'recruiter-login' %}" class="rec-form">
+      {% csrf_token %}
+      {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+      {% if form.non_field_errors %}
+      <div class="msg msg-error">{{ form.non_field_errors.0 }}</div>
+      {% endif %}
+      <div class="field">
+        <label for="{{ form.username.id_for_label }}">Username</label>
+        {{ form.username }}
+      </div>
+      <div class="field">
+        <label for="{{ form.password.id_for_label }}">Password</label>
+        {{ form.password }}
+      </div>
+      <button class="btn btn-primary" type="submit">Sign in</button>
+    </form>
+
+    <p class="form-note">Candidates never need an account. This workspace only reads opt-in, verified passports.</p>
+  </div>
+</div>
+{% endblock %}

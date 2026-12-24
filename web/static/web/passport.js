@@ -1,7 +1,7 @@
 /* Proof-link dashboard. Depends on common.js (window.SM). */
 (() => {
   "use strict";
-  const { $, store, post, toast } = window.SM;
+  const { $, h, store, post, toast } = window.SM;
   const form = $("#passportForm");
   if (!form) return;
   let current = null;
@@ -60,6 +60,59 @@
     $("#ppStatus").textContent = p.display_name
       ? "Your name and headline are public on the proof page."
       : "No name is shown — the page is anonymous.";
+    loadRequests();
+  }
+
+  function requestRow(r) {
+    const stampClass = r.status === "accepted" ? "stamp-verified" : r.status === "declined" ? "stamp-gap" : "stamp-claimed";
+    const row = h("div", { class: "rec-request" },
+      h("div", { style: "display:flex;justify-content:space-between;gap:12px;align-items:baseline;flex-wrap:wrap" },
+        h("strong", { text: r.company }),
+        h("span", { class: `stamp ${stampClass}`, text: r.status.toUpperCase() })),
+      h("blockquote", { class: "rec-quote", text: r.message }),
+    );
+    if (r.status === "pending") {
+      const input = h("input", { type: "text", maxlength: "200", placeholder: "Email or profile link", "aria-label": "Contact to share with this recruiter" });
+      const accept = h("button", { class: "btn btn-primary btn-sm", type: "button", text: "Accept and share contact" });
+      const decline = h("button", { class: "btn btn-secondary btn-sm", type: "button", text: "Decline" });
+      accept.addEventListener("click", () => respond(r.id, "accept", input));
+      decline.addEventListener("click", () => respond(r.id, "decline", input));
+      row.append(h("div", { class: "field", style: "margin:8px 0 6px" }, input),
+        h("div", { class: "cta-row", style: "margin-top:0" }, accept, decline));
+    } else if (r.status === "accepted") {
+      row.append(h("p", { class: "form-note", text: "Accepted. The recruiter can see the contact you shared for this request." }));
+    } else {
+      row.append(h("p", { class: "form-note", text: "Declined. Your name and contact stay hidden." }));
+    }
+    return row;
+  }
+
+  async function respond(id, action, input) {
+    const contact = input ? input.value.trim() : "";
+    if (action === "accept" && contact.length < 5) {
+      toast("Add an email or profile link before accepting.", true);
+      return;
+    }
+    try {
+      await post("/api/passport/requests/respond/", { json: { token: token(), id, action, contact } });
+      toast(action === "accept" ? "Contact shared with this recruiter." : "Request declined.");
+      loadRequests();
+    } catch (err) {
+      toast(err.message || "Could not update the request.", true);
+    }
+  }
+
+  async function loadRequests() {
+    const box = $("#ppRequests"), list = $("#ppRequestsList");
+    if (!box || !list) return;
+    if (!current) { box.hidden = true; return; }
+    try {
+      const data = await post("/api/passport/requests/", { json: { token: token() } });
+      const rows = data.requests || [];
+      box.hidden = false;
+      list.replaceChildren(...(rows.length ? rows.map(requestRow)
+        : [h("p", { class: "form-note", text: "No recruiter requests yet." })]));
+    } catch (e) { box.hidden = true; }
   }
 
   async function refresh() {
@@ -109,6 +162,8 @@
       const id = $("#ppOpen").getAttribute("href").split("/").filter(Boolean).pop();
       await post(`/api/passport/${encodeURIComponent(id)}/revoke/`, { json: { token: token() } });
       $("#passportResult").hidden = true;
+      $("#ppRequests").hidden = true;
+      current = null;
       $("#passportTitle").textContent = "Create or update your passport";
       $("#passportSub").textContent = "The previous link was revoked.";
       toast("Link revoked.");

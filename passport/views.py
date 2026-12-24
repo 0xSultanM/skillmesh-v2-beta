@@ -2,6 +2,7 @@ import hashlib
 
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import render
+from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
 
 from analyzer.models import QuizAttempt
@@ -203,10 +204,92 @@ def set_discoverable(request):
     return JsonResponse({"discoverable": passport.discoverable})
 
 
+def _request_body(request):
+    import json
+
+    try:
+        return json.loads(request.body or b"{}")
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        return None
+
+
+def _owner_passport(data):
+    token = str(data.get("token") or "")
+    if len(token) < MIN_TOKEN_LEN:
+        return None
+    return Passport.objects.filter(owner_hash=_token_hash(token)).first()
+
+
+@require_POST
+@rate_limit("passport_requests", per_minute=60)
+def list_contact_requests(request):
+    """Recruiter contact requests for the owner's passport. Company and message only."""
+    from recruiter.models import ContactRequest
+
+    data = _request_body(request)
+    if data is None:
+        return JsonResponse({"error": {"code": "bad_request", "message": "Invalid JSON body."}}, status=400)
+    passport = _owner_passport(data)
+    if not passport:
+        return JsonResponse({"error": {"code": "not_found", "message": "Create a proof link first."}}, status=404)
+
+    rows = []
+    for r in ContactRequest.objects.filter(passport=passport).select_related("recruiter")[:20]:
+        profile = getattr(r.recruiter, "recruiter_profile", None)
+        rows.append({
+            "id": r.id,
+            "company": profile.company if profile else "Recruiter",
+            "message": r.message,
+            "status": r.status,
+            "created_at": r.created_at.isoformat(),
+        })
+    return JsonResponse({"requests": rows})
+
+
+@require_POST
+@rate_limit("passport_request_respond", per_minute=60)
+def respond_contact_request(request):
+    """Accept or decline a request. Contact details are stored only on accept."""
+    from recruiter.models import ContactRequest
+
+    data = _request_body(request)
+    if data is None:
+        return JsonResponse({"error": {"code": "bad_request", "message": "Invalid JSON body."}}, status=400)
+    passport = _owner_passport(data)
+    if not passport:
+        return JsonResponse({"error": {"code": "not_found", "message": "Create a proof link first."}}, status=404)
+
+    req = ContactRequest.objects.filter(
+        id=data.get("id"), passport=passport, status="pending"
+    ).first()
+    if not req:
+        return JsonResponse({"error": {"code": "not_found", "message": "That request is no longer open."}}, status=404)
+
+    action = str(data.get("action") or "")
+    if action == "accept":
+        contact = str(data.get("contact") or "").strip()[:200]
+        if len(contact) < 5:
+            return JsonResponse({
+                "error": {"code": "contact_required", "message": "Add an email or profile link so the recruiter can reach you."}
+            }, status=422)
+        req.status = "accepted"
+        req.candidate_contact = contact
+    elif action == "decline":
+        req.status = "declined"
+        req.candidate_contact = ""
+    else:
+        return JsonResponse({"error": {"code": "bad_request", "message": "Choose accept or decline."}}, status=400)
+
+    req.responded_at = timezone.now()
+    req.save(update_fields=["status", "candidate_contact", "responded_at"])
+    return JsonResponse({"status": req.status})
+
+
 def _screening_rows(skill: str | None):
     """Discoverable passports, identity-free, ranked by verified skill count."""
     entries = []
     for p in Passport.objects.filter(revoked=False, discoverable=True):
+        _ensure_screening_id(p)
         skills = p.skills or []
         if skill and not any(s.get("slug") == skill for s in skills):
             continue

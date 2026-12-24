@@ -1,0 +1,45 @@
+{% extends "recruiter/base.html" %}
+
+{% block title %}Contact requests — Recruiter workspace{% endblock %}
+
+{% block content %}
+<div class="rec-page-head">
+  <span class="stamp stamp-verified">CONSENT FIRST</span>
+  <h1>Contact requests</h1>
+  <p class="lead">A candidate sees your company and message. They choose whether to share a name and contact detail. Nothing is revealed before that.</p>
+</div>
+
+{% if requests %}
+<div class="rec-request-list">
+  {% for r in requests %}
+  <article class="card rec-request">
+    <div class="rec-request-top">
+      <div>
+        <span class="stamp {% if r.status == 'accepted' %}stamp-verified{% elif r.status == 'pending' %}stamp-claimed{% else %}stamp-gap{% endif %}">{{ r.status|upper }}</span>
+        <span class="micro">Candidate {{ r.passport.screening_id|slice:":6"|upper }} · {{ r.created_at|date:"M j, Y" }}</span>
+      </div>
+      <a class="btn btn-secondary btn-sm" href="{% url 'recruiter-candidate' screening_id=r.passport.screening_id %}">View evidence</a>
+    </div>
+    <blockquote class="rec-quote">{{ r.message }}</blockquote>
+    {% if r.status == "accepted" %}
+    <div class="rec-consent">
+      <p><b>{{ r.passport.display_name|default:"Name not shared" }}</b> accepted your request.</p>
+      <p class="rec-contact">{{ r.candidate_contact }}</p>
+      <p class="form-note">Shared for this request only. Do not add it to public lists.</p>
+    </div>
+    {% elif r.status == "pending" %}
+    <p class="form-note">Waiting for the candidate. You will see the decision here.</p>
+    {% else %}
+    <p class="form-note">Declined. The verified evidence remains available in the workspace.</p>
+    {% endif %}
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card rec-empty">
+  <h3>No contact requests yet</h3>
+  <p>Open a candidate and send a short message. They decide whether to share contact details.</p>
+  <a class="btn btn-primary" href="{% url 'recruiter-dashboard' %}">Browse candidates</a>
+</div>
+{% endif %}
+{% endblock %}

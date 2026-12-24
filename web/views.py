@@ -99,5 +99,10 @@ def passport_page(request):
     return render(request, "web/site/passport.html", {"active": "passport"})
 
 
+def method(request):
+    """Public explanation of the score and evidence model."""
+    return render(request, "web/site/method.html", {"active": ""})
+
+
 def privacy(request):
     return render(request, "web/privacy.html")

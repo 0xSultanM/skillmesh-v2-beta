@@ -1,0 +1,69 @@
+{% extends "web/site/base.html" %}
+
+{% block title %}How scoring works — SkillMesh AI{% endblock %}
+{% block description %}The SkillMesh fit score is a weighted, explainable model. See the five blocks, the evidence states, the caps, and what the score does not claim.{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div class="wrap">
+    <span class="stamp stamp-verified">METHOD</span>
+    <h1 style="margin-top:16px">How the fit score works</h1>
+    <p class="lead" style="margin-top:16px">The score is a weighted model over evidence, not a black box. Every number on the results page can be traced to a skill row, a source, or a cap.</p>
+  </div>
+</div>
+
+<section class="section no-rule" style="padding-top:8px">
+  <div class="wrap">
+    <div class="card" style="max-width:900px">
+      <h2 style="margin-top:0">Five weighted blocks, 100 points</h2>
+      <table class="data method-table" style="width:100%; margin-top:16px">
+        <thead><tr><th style="text-align:left">Block</th><th style="text-align:left">Weight</th><th style="text-align:left">What counts</th></tr></thead>
+        <tbody>
+          <tr><td>Required skills</td><td>55</td><td>Does the resume, public code, or a passed assessment evidence each required skill?</td></tr>
+          <tr><td>Nice-to-have skills</td><td>15</td><td>The same evidence test for preferred skills.</td></tr>
+          <tr><td>Experience level</td><td>15</td><td>Years and seniority relative to the posting, capped so more is not always better.</td></tr>
+          <tr><td>Domain relevance</td><td>10</td><td>Whether the work history is in the same problem domain.</td></tr>
+          <tr><td>Education</td><td>5</td><td>The highest stated qualification, only where the posting asks.</td></tr>
+        </tbody>
+      </table>
+      <p class="form-note" style="margin-top:14px">Each block reports points earned out of its weight, so the arithmetic on the results page always adds up.</p>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px;margin-top:22px">
+      <div class="card">
+        <h3>Evidence states</h3>
+        <p><span class="stamp stamp-verified">VERIFIED</span></p>
+        <p class="small">A timed, server-graded assessment was passed. This is the strongest state and the only one that uses brass.</p>
+        <p><span class="stamp stamp-claimed">CLAIMED</span></p>
+        <p class="small">The skill is listed or used in the resume, with no independent check.</p>
+        <p><span class="stamp stamp-partial">PARTIAL</span></p>
+        <p class="small">A related skill may transfer, for example MySQL experience against a PostgreSQL requirement.</p>
+        <p><span class="stamp stamp-gap">GAP</span></p>
+        <p class="small">No supporting evidence was found. It becomes a roadmap step.</p>
+      </div>
+
+      <div class="card">
+        <h3>Caps and the verified floor</h3>
+        <p>Two caps stop a strong-looking average from hiding weak evidence:</p>
+        <ul class="olist">
+          <li>If under 40% of required skills are evidenced, the score is capped at <b>55</b>.</li>
+          <li>If experience is under half of the years asked for, the score is capped at <b>65</b>.</li>
+        </ul>
+        <p>A passed assessment guarantees a skill floor of <b>70</b>, so verification raises the evidence level without erasing the rest of the model.</p>
+      </div>
+
+      <div class="card">
+        <h3>What this is not</h3>
+        <p>The score is an estimate for planning, not a hiring decision. It does not rank people, predict salary, or replace a human read of the work.</p>
+        <p>It also does not read private pages, scrape logged-in profiles, or store your resume. Documents are processed in memory; only public taxonomy and resource data are stored.</p>
+      </div>
+    </div>
+
+    <div class="cta-row" style="margin-top:28px">
+      <a class="btn btn-primary" href="{% url 'index' %}">Analyze my fit</a>
+      <a class="btn btn-secondary" href="{% url 'verification' %}">How verification works</a>
+      <a class="btn btn-secondary" href="{% url 'screening' %}">Blind screening</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

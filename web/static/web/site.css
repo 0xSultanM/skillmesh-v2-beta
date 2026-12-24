@@ -1040,3 +1040,14 @@ p { margin: 0 0 14px; }
 .chip-done { border-color: var(--brass); color: var(--brass); background: var(--brass-soft); }
 .field textarea { font: 400 15px var(--font-body); color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-sm); padding: 11px 12px; resize: vertical; }
 .field textarea:focus { outline: 2px solid var(--teal); outline-offset: 1px; border-color: var(--teal); }
+
+
+/* Recruiter requests shown on the proof-link dashboard (consent flow). */
+.rec-request { border-top: 1px solid var(--border-2); padding-top: 12px; margin-top: 12px; }
+.rec-request:first-child { border-top: 0; margin-top: 0; padding-top: 0; }
+.rec-quote { margin: 10px 0; padding: 12px 14px; border-left: 2px solid var(--border); background: var(--surface-2); color: var(--text-2); font-size: .88rem; }
+.rec-consent { border-top: 1px solid var(--border-2); margin-top: 12px; padding-top: 12px; }
+.rec-contact { font-family: var(--font-mono); font-size: .9rem; color: var(--teal); word-break: break-all; }
+
+.method-table th, .method-table td { padding: 10px 14px 10px 0; vertical-align: top; border-bottom: 1px solid var(--border-2); }
+.method-table th:nth-child(2), .method-table td:nth-child(2) { width: 84px; white-space: nowrap; }

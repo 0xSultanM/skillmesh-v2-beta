@@ -1,0 +1,101 @@
+{% extends "recruiter/base.html" %}
+
+{% block title %}Candidate {{ candidate.short }} — Recruiter workspace{% endblock %}
+
+{% block content %}
+<div class="rec-page-head">
+  <a class="rec-back" href="{% url 'recruiter-dashboard' %}">← Back to candidates</a>
+  <span class="stamp stamp-verified">VERIFIED</span>
+  <h1>Candidate {{ candidate.short }}</h1>
+  <p class="lead">{{ candidate.count }} verified skill{{ candidate.count|pluralize }}. Identity and contact details stay hidden until the candidate accepts.</p>
+</div>
+
+<div class="rec-two-col">
+  <section class="card rec-panel">
+    <h2>Verified evidence</h2>
+    <table class="rec-table">
+      <thead>
+        <tr><th>Skill</th><th>Level</th><th>Verified</th></tr>
+      </thead>
+      <tbody>
+        {% for s in candidate.skills %}
+        <tr>
+          <td>{{ s.name }}</td>
+          <td><span class="rec-level">{{ s.level }}+</span></td>
+          <td class="micro">{{ s.verified_at|slice:":10" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <p class="form-note">Levels come from server-graded assessments only. A pass guarantees 70+.</p>
+  </section>
+
+  <aside class="rec-side">
+    <section class="card rec-panel">
+      <h2>Shortlist</h2>
+      <form method="post" action="{% url 'recruiter-shortlist' screening_id=candidate.screening_id %}">
+        {% csrf_token %}
+        <button class="btn {% if shortlisted %}btn-secondary{% else %}btn-primary{% endif %}" type="submit">
+          {% if shortlisted %}Remove from shortlist{% else %}Add to shortlist{% endif %}
+        </button>
+      </form>
+      <p class="form-note">Shortlists are private to your account.</p>
+    </section>
+
+    <section class="card rec-panel">
+      <h2>Contact</h2>
+      {% if pending %}
+      <p class="rec-status-line"><span class="stamp stamp-claimed">PENDING</span></p>
+      <p class="form-note">Your request is waiting for the candidate:</p>
+      <blockquote class="rec-quote">{{ pending.message }}</blockquote>
+      {% else %}
+        {% for r in requests %}
+          {% if r.status == "accepted" %}
+          <div class="rec-consent">
+            <span class="stamp stamp-verified">ACCEPTED</span>
+            <p><b>{{ r.passport.display_name|default:"Name not shared" }}</b> accepted your request.</p>
+            <p class="rec-contact">{{ r.candidate_contact }}</p>
+            <p class="form-note">Shared by the candidate for this request only.</p>
+          </div>
+          {% elif r.status == "declined" %}
+          <p class="rec-status-line"><span class="stamp stamp-gap">DECLINED</span></p>
+          <p class="form-note">This candidate declined contact. Their evidence stays available.</p>
+          {% endif %}
+        {% empty %}
+        <form method="post" action="{% url 'recruiter-request' screening_id=candidate.screening_id %}" class="rec-form">
+          {% csrf_token %}
+          <label for="contactMessage">Message to the candidate</label>
+          <textarea id="contactMessage" name="message" rows="5" minlength="10" maxlength="600" required placeholder="Say who you are, the role, and why you are reaching out."></textarea>
+          <button class="btn btn-primary" type="submit">Send contact request</button>
+        </form>
+        <p class="form-note">The candidate sees your company and message. They choose whether to share a name or contact.</p>
+        {% endfor %}
+      {% endif %}
+    </section>
+  </aside>
+</div>
+
+{% if candidate.progress.target_role or candidate.progress.hours_total %}
+<section class="card rec-panel rec-goal-panel">
+  <span class="stamp stamp-claimed">IN PROGRESS · NOT VERIFIED EVIDENCE</span>
+  <h2>Goal proof</h2>
+  <p class="rec-goal">{{ candidate.progress.target_role|default:"Target role not published" }}</p>
+  <div class="rec-goal-stats">
+    {% if candidate.progress.hours_total %}
+    <div><b>{{ candidate.progress.hours_done|default:"0" }}</b><span>of {{ candidate.progress.hours_total }} roadmap hours</span></div>
+    {% endif %}
+    {% if candidate.progress.streak_days %}
+    <div><b>{{ candidate.progress.streak_days }}</b><span>day study streak</span></div>
+    {% endif %}
+  </div>
+  {% if candidate.progress.milestones %}
+  <ul class="rec-milestones">
+    {% for m in candidate.progress.milestones %}
+    <li class="{% if m.done %}is-done{% endif %}">{{ m.label }}</li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  <p class="form-note">Self-reported progress. It does not count as verified evidence in the shortlist.</p>
+</section>
+{% endif %}
+{% endblock %}

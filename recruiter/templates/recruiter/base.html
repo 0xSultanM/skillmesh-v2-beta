@@ -1,0 +1,51 @@
+{% load static %}<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>{% block title %}Recruiter workspace — SkillMesh AI{% endblock %}</title>
+  <meta name="color-scheme" content="light">
+  <script src="{% static 'web/theme.js' %}"></script>
+  <link rel="stylesheet" href="{% static 'web/fonts/fonts.css' %}">
+  <link rel="stylesheet" href="{% static 'web/site.css' %}?v=3">
+  <link rel="stylesheet" href="{% static 'recruiter/recruiter.css' %}?v=2">
+</head>
+<body class="rec-body">
+  <header class="rec-head">
+    <div class="wrap rec-head-in">
+      <a class="wordmark" href="{% if request.user.is_authenticated %}{% url 'recruiter-dashboard' %}{% else %}{% url 'home' %}{% endif %}">SkillMesh<span class="ai">AI</span></a>
+      <span class="rec-label">Recruiter</span>
+      {% if request.user.is_authenticated %}
+      <nav class="rec-nav" aria-label="Recruiter">
+        <a href="{% url 'recruiter-dashboard' %}" {% if request.resolver_match.url_name == 'recruiter-dashboard' %}aria-current="page"{% endif %}>Candidates</a>
+        <a href="{% url 'recruiter-requests' %}" {% if request.resolver_match.url_name == 'recruiter-requests' %}aria-current="page"{% endif %}>Contact requests</a>
+      </nav>
+      <div class="rec-user">
+        <span>{{ request.user.recruiter_profile.company }}</span>
+        <form method="post" action="{% url 'recruiter-logout' %}">
+          {% csrf_token %}
+          <button class="btn btn-sm" type="submit">Sign out</button>
+        </form>
+      </div>
+      {% endif %}
+    </div>
+  </header>
+
+  <main class="wrap rec-main">
+    {% if messages %}
+    <div class="rec-messages">
+      {% for message in messages %}
+      <div class="msg {% if message.tags == 'error' %}msg-error{% endif %}">{{ message }}</div>
+      {% endfor %}
+    </div>
+    {% endif %}
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="wrap rec-foot">
+    <span>Invite-only workspace. Verified evidence only.</span>
+    <span>Identity stays hidden until a candidate accepts contact.</span>
+  </footer>
+</body>
+</html>

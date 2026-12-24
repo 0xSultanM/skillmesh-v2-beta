@@ -19,6 +19,7 @@ urlpatterns = [
     path("auth/github/callback/", github_auth.callback, name="github-callback"),
     path("auth/github/logout/", github_auth.logout, name="github-logout"),
     path("docs/", include("docs.urls")),
+    path("recruiter/", include("recruiter.urls")),
     path("", include("web.urls")),
 ]
 

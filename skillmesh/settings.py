@@ -46,6 +46,7 @@ INSTALLED_APPS = [
     "web",
     "docs",
     "passport",
+    "recruiter",
 ]
 
 MIDDLEWARE = [
@@ -164,7 +165,9 @@ DATA_UPLOAD_MAX_MEMORY_SIZE = MAX_UPLOAD_BYTES + 512 * 1024
 # --- Security headers -----------------------------------------------------
 SECURE_CONTENT_TYPE_NOSNIFF = True
 X_FRAME_OPTIONS = "DENY"
-SECURE_REFERRER_POLICY = "no-referrer"
+# Same-origin only: no cross-site referrer, and Chrome keeps a usable Origin
+# header for CSRF-checked form posts (no-referrer produced Origin: null).
+SECURE_REFERRER_POLICY = "same-origin"
 if not DEBUG:
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True

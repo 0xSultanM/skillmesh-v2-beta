@@ -1,0 +1,61 @@
+{% extends "recruiter/base.html" %}
+
+{% block title %}Verified candidates — Recruiter workspace{% endblock %}
+
+{% block content %}
+<div class="rec-page-head">
+  <span class="stamp stamp-verified">BLIND SCREENING</span>
+  <h1>Verified candidates</h1>
+  <p class="lead">Every skill below passed a server-graded assessment. Names, proof links and contact details are withheld until a candidate accepts a contact request.</p>
+</div>
+
+<div class="rec-stats">
+  <div><b>{{ candidates|length }}</b><span>candidates in view</span></div>
+  <div><b>{{ shortlist_count }}</b><span>on your shortlist</span></div>
+  <div><b>{{ pending_count }}</b><span>pending contact requests</span></div>
+</div>
+
+{% if top_skills %}
+<div class="chips rec-filters">
+  <a class="chip" href="{% url 'recruiter-dashboard' %}"{% if not active_skill %} data-active="true"{% endif %}>All skills</a>
+  {% for t in top_skills %}
+  <a class="chip" href="{% url 'recruiter-dashboard' %}?skill={{ t.slug }}"{% if active_skill == t.slug %} data-active="true"{% endif %}>{{ t.name }} ({{ t.n }})</a>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% if candidates %}
+<div class="rec-grid">
+  {% for c in candidates %}
+  <article class="card rec-card">
+    <div class="rec-card-top">
+      <span class="stamp stamp-verified">VERIFIED</span>
+      <span class="micro">{{ c.count }} verified skill{{ c.count|pluralize }}</span>
+    </div>
+    <h3>Candidate {{ c.short }}</h3>
+    {% if c.target_role %}<p class="rec-goal">Goal: {{ c.target_role }}. In progress, not verified evidence.</p>{% endif %}
+    <div class="chips">
+      {% for s in c.skills|slice:":6" %}
+      <span class="chip">{{ s.name }}, {{ s.level }}+</span>
+      {% endfor %}
+    </div>
+    <p class="micro rec-updated">Updated {{ c.updated_at|date:"M j, Y" }}. Identity withheld.</p>
+    <div class="rec-actions">
+      <a class="btn btn-primary btn-sm" href="{% url 'recruiter-candidate' screening_id=c.screening_id %}">View evidence</a>
+      <form method="post" action="{% url 'recruiter-shortlist' screening_id=c.screening_id %}">
+        {% csrf_token %}
+        <button class="btn btn-secondary btn-sm" type="submit">{% if c.shortlisted %}Shortlisted{% else %}Shortlist{% endif %}</button>
+      </form>
+    </div>
+    {% if c.requested %}<p class="form-note">Contact request pending. The candidate decides.</p>{% endif %}
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card rec-empty">
+  <h3>No verified candidates{% if active_skill %} for this skill{% endif %} yet</h3>
+  <p>The board fills as candidates pass assessments and opt in. Only verified, opt-in passports appear here.</p>
+  {% if active_skill %}<a class="btn btn-secondary" href="{% url 'recruiter-dashboard' %}">Show all skills</a>{% endif %}
+</div>
+{% endif %}
+{% endblock %}

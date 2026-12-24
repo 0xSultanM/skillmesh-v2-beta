@@ -19,5 +19,6 @@ urlpatterns = [
     path("result/", views.result, name="result"),
     path("tutmesh/", views.tutmesh, name="tutmesh"),
     path("history/", views.history, name="history"),
+    path("method/", views.method, name="method"),
     path("privacy/", views.privacy, name="privacy"),
 ]

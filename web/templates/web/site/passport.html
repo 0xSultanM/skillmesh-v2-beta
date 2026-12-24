@@ -62,6 +62,17 @@
           <span><b>List me in blind screening</b><br><small>Recruiters see skills and levels only — your name and proof link stay private.</small></span>
         </label>
 
+        <div id="ppRequests" hidden style="margin-top:22px">
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;gap:12px;align-items:baseline;flex-wrap:wrap">
+              <h4>Recruiter requests</h4>
+              <span class="micro">Consent first</span>
+            </div>
+            <p class="form-note" style="margin-top:6px">Recruiters see verified skills only. They learn your name and contact only if you accept.</p>
+            <div id="ppRequestsList"></div>
+          </div>
+        </div>
+
         <div id="passportResult" hidden style="margin-top:24px">
           <div class="card">
             <h4>Your public proof link</h4>
@@ -97,6 +108,6 @@
 {% endblock %}
 
 {% block extra_scripts %}
-<script src="{% static 'web/common.js' %}?v=17"></script>
-<script src="{% static 'web/passport.js' %}?v=1"></script>
+<script src="{% static 'web/common.js' %}?v=20"></script>
+<script src="{% static 'web/passport.js' %}?v=2"></script>
 {% endblock %}
