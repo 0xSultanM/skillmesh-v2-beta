@@ -1,0 +1,34 @@
+name: Supabase keep-alive
+
+# Free-tier Supabase pauses projects after 7 days without traffic. Two pings a
+# week keep both deployments (and the shared database) awake. Runs on GitHub's
+# scheduler; manual runs available from the Actions tab.
+on:
+  schedule:
+    - cron: "17 3 * * 1,4"   # Mondays and Thursdays, 03:17 UTC
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Wake V2-beta (docs page queries the database)
+        run: |
+          code=$(curl -sS --max-time 45 -o /dev/null -w "%{http_code}" https://skillmesh-v2-beta.vercel.app/docs/ || true)
+          echo "v2-beta /docs/ responded: ${code}"
+          if [ -z "$code" ] || [ "$code" = "000" ]; then
+            echo "::warning::v2-beta did not respond; deployment may be down"
+          fi
+
+      - name: Wake V1 (still on the shared Supabase database)
+        run: |
+          code=$(curl -sS --max-time 45 -o /dev/null -w "%{http_code}" https://skillmesh-v1.vercel.app/docs/ || true)
+          echo "v1 /docs/ responded: ${code}"
+
+      - name: Health check
+        run: |
+          curl -sS --max-time 30 https://skillmesh-v2-beta.vercel.app/api/health/ || true
