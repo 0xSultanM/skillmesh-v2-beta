@@ -288,15 +288,24 @@ class QuizTests(TestCase):
         self.assertTrue(status["verified"])
         self.assertEqual(status["verified_level"], 70)
 
-    def test_failure_sets_cooldown(self):
+    def test_failure_starts_a_short_cooldown(self):
         token = "test-token-fail-1234"
         qs = self._questions()[:5]
         wrong = [{"id": q.pk, "choice": (q.correct_index + 1) % 4} for q in qs]
         r = self.post("/api/quiz/python/submit/", {"token": token, "answers": wrong})
         self.assertEqual(r.status_code, 200)
-        self.assertFalse(r.json()["passed"])
+        data = r.json()
+        self.assertFalse(data["passed"])
+        self.assertGreaterEqual(data["retry_after"], 5)
+        # a retry inside the cooldown is refused (as data, not an error page)
         again = self.post("/api/quiz/python/submit/", {"token": token, "answers": wrong})
-        self.assertEqual(again.status_code, 429)
+        self.assertEqual(again.status_code, 200)
+        self.assertTrue(again.json()["cooldown"])
+        self.assertGreater(again.json()["retry_after"], 0)
+        # and the quiz start point reports the cooldown instead of serving questions
+        start = self.c.get(f"/api/quiz/python/?token={token}").json()
+        self.assertTrue(start.get("cooldown"))
+        self.assertEqual(start["skill"]["slug"], "python")
 
 
 class VerifiedFloorTests(SimpleTestCase):

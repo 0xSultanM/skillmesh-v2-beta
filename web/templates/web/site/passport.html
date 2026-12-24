@@ -1,0 +1,102 @@
+{% extends "web/site/base.html" %}
+{% load static %}
+
+{% block title %}Your proof link — SkillMesh AI{% endblock %}
+{% block description %}Create a shareable proof link from your passed skill assessments. No account, no resume, revocable at any time.{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div class="wrap">
+    <h1>Your proof link</h1>
+    <p class="lead" style="margin-top:16px">Turn passed assessments into one link you can share with recruiters. It shows verified skills only — never your resume, email, or contact details.</p>
+  </div>
+</div>
+
+<section class="section no-rule" style="padding-top:8px">
+  <div class="wrap">
+    <div class="feature-row">
+      <div class="feature-copy">
+        <h2 id="passportTitle">Create or update your passport</h2>
+        <p id="passportSub">A display name is optional. Without one, the page stays fully anonymous.</p>
+        <form id="passportForm" style="margin-top:22px">
+          <div class="field" style="margin-bottom:14px">
+            <label for="ppName">Display name (optional)</label>
+            <input id="ppName" name="display_name" maxlength="80" placeholder="e.g. Sultan M.">
+          </div>
+          <div class="field" style="margin-bottom:18px">
+            <label for="ppHeadline">Headline (optional)</label>
+            <input id="ppHeadline" name="headline" maxlength="120" placeholder="e.g. Backend engineer, learning in public">
+          </div>
+          <label class="toggle-row">
+            <input type="checkbox" id="ppPublishProgress">
+            <span><b>Publish my progress</b><br><small>Target role, roadmap hours and milestones — clearly marked as in progress, not verified.</small></span>
+          </label>
+          <div id="ppProgressFields" style="margin-top:12px">
+            <div class="field" style="margin-bottom:12px">
+              <label for="ppTargetRole">Target role</label>
+              <input id="ppTargetRole" maxlength="120" placeholder="e.g. Senior Backend Engineer">
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px">
+              <div class="field"><label for="ppHoursDone">Roadmap hours done</label><input id="ppHoursDone" type="number" min="0" max="10000"></div>
+              <div class="field"><label for="ppHoursTotal">Roadmap hours total</label><input id="ppHoursTotal" type="number" min="0" max="10000"></div>
+            </div>
+            <div class="field" style="margin-bottom:12px">
+              <label for="ppStreak">Study streak (days)</label>
+              <input id="ppStreak" type="number" min="0" max="3650">
+            </div>
+            <div class="field">
+              <label for="ppMilestones">Milestones — one per line, prefix done ones with [x]</label>
+              <textarea id="ppMilestones" rows="4" placeholder="[x] Finish SQL fundamentals&#10;[ ] Ship a portfolio API"></textarea>
+            </div>
+          </div>
+
+          <div class="cta-row" style="margin-top:0">
+            <button class="btn btn-primary" type="submit" id="ppSubmit">Create my proof link</button>
+            <a class="btn btn-secondary" href="{% url 'quiz' slug='python' %}">Pass another assessment</a>
+          </div>
+          <p class="form-note" style="margin-top:12px">Only server-verified assessments are published. Revoking the link hides it immediately.</p>
+        </form>
+
+        <label class="toggle-row">
+          <input type="checkbox" id="ppDiscoverable">
+          <span><b>List me in blind screening</b><br><small>Recruiters see skills and levels only — your name and proof link stay private.</small></span>
+        </label>
+
+        <div id="passportResult" hidden style="margin-top:24px">
+          <div class="card">
+            <h4>Your public proof link</h4>
+            <p class="data" id="ppUrl" style="word-break:break-all; margin:10px 0 14px"></p>
+            <div class="cta-row" style="margin-top:0">
+              <button class="btn btn-primary btn-sm" type="button" id="ppCopy">Copy link</button>
+              <a class="btn btn-secondary btn-sm" id="ppOpen" href="#" target="_blank" rel="noopener">Open proof page</a>
+              <button class="btn btn-sm" type="button" id="ppRevoke" style="color:var(--bad)">Revoke link</button>
+            </div>
+            <p class="form-note" style="margin-top:12px" id="ppStatus"></p>
+          </div>
+        </div>
+      </div>
+
+      <div class="feature-art">
+        <div class="card" style="width:100%;max-width:440px">
+          <h4>What a recruiter sees</h4>
+          <p style="margin:8px 0 14px">A small, verifiable page — skills, levels, dates, and how they were assessed.</p>
+          <p>
+            <span class="stamp stamp-verified">VERIFIED</span>
+            <span class="stamp stamp-claimed" style="margin-left:6px">NO INDEX</span>
+          </p>
+          <ul class="olist" style="margin-top:14px">
+            <li><strong>Nothing to install.</strong> The link opens a normal web page.</li>
+            <li><strong>Nothing to leak.</strong> No resume, email, or phone number.</li>
+            <li><strong>Nothing permanent.</strong> Revoke any time; the page disappears.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{% static 'web/common.js' %}?v=17"></script>
+<script src="{% static 'web/passport.js' %}?v=1"></script>
+{% endblock %}

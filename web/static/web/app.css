@@ -2956,3 +2956,5 @@ select:focus {
 .quiz-missed ul { margin: 0; padding-left: 18px; }
 .quiz-missed li { margin-bottom: 10px; color: var(--text-secondary); }
 .quiz-expl { font-size: .85rem; color: var(--muted); margin-top: 2px; }
+
+.quiz-countdown { font-family: var(--font-mono); font-size: 1.4rem; color: var(--primary); }

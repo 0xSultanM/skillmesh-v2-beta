@@ -88,5 +88,11 @@ def quiz(request, slug):
     })
 
 
+@ensure_csrf_cookie
+def passport_page(request):
+    """Create/update the proof link. Only passed assessments are published."""
+    return render(request, "web/site/passport.html", {"active": "passport"})
+
+
 def privacy(request):
     return render(request, "web/privacy.html")
