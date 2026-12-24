@@ -1,0 +1,117 @@
+{% extends "web/site/base.html" %}
+
+{% block title %}Pricing — SkillMesh AI{% endblock %}
+{% block description %}Free analysis and roadmap today. Pro and Recruiter tiers are planned and clearly marked — nothing is sold yet.{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div class="wrap">
+    <h1>Pricing</h1>
+    <p class="lead" style="margin-top:16px">The analysis is free and stays free. Paid tiers are planned — they are marked below and nothing is purchasable yet.</p>
+  </div>
+</div>
+
+<section class="section no-rule" style="padding-top:26px">
+  <div class="wrap">
+    <div class="grid-3">
+      <div class="card plan">
+        <span class="stamp stamp-now">AVAILABLE</span>
+        <div class="plan-name">Free</div>
+        <div class="price">$0</div>
+        <ul>
+          <li>Fit score with full breakdown</li>
+          <li>GitHub cross-check</li>
+          <li>Prerequisite-ordered roadmap</li>
+          <li>TutMesh tracker and streaks</li>
+          <li>PDF export</li>
+          <li>No account required</li>
+        </ul>
+        <a class="btn btn-primary" href="{% url 'index' %}">Analyze my fit</a>
+      </div>
+
+      <div class="card plan">
+        <span class="stamp stamp-planned">PLANNED</span>
+        <div class="plan-name">Pro</div>
+        <div class="price">$9.99<span class="per"> / month</span></div>
+        <ul>
+          <li>Everything in Free</li>
+          <li>Unlimited saved analyses</li>
+          <li>Priority roadmap generation</li>
+          <li>Early access to verification</li>
+          <li>Support the project</li>
+        </ul>
+        <a class="btn btn-secondary" href="{% url 'verification' %}">Join the waitlist</a>
+      </div>
+
+      <div class="card plan">
+        <span class="stamp stamp-planned">PLANNED</span>
+        <div class="plan-name">Recruiter</div>
+        <div class="price">$49<span class="per"> / month</span></div>
+        <ul>
+          <li>Readiness reports with evidence</li>
+          <li>Blind screening mode</li>
+          <li>Skill-verified candidate shortlists</li>
+          <li>Team seats</li>
+        </ul>
+        <a class="btn btn-secondary" href="{% url 'verification' %}">Talk to us</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap">
+    <div class="feature-row">
+      <div class="feature-copy">
+        <h2>Enterprise and API</h2>
+        <p>Custom API access, bulk analysis, SSO, and audit logs for institutions and training partners — ready when the recruiter tier is proven.</p>
+        <div class="cta-row"><span class="stamp stamp-planned">FUTURE</span></div>
+      </div>
+      <div class="feature-art" aria-hidden="true">
+        <svg viewBox="0 0 440 240" role="presentation">
+          <path d="M140,47 Q175,80 202,103" fill="none" stroke="var(--teal)" stroke-width="1.5" opacity=".8"/>
+          <path d="M140,193 Q175,160 202,137" fill="none" stroke="var(--teal)" stroke-width="1.5" opacity=".8"/>
+          <path d="M300,120 L264,120" fill="none" stroke="var(--teal)" stroke-width="1.5" opacity=".8"/>
+          <polygon points="220,96 260,120 220,144 180,120" fill="var(--ink)"/>
+          <text x="220" y="124" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11" fill="#e0f0ec">API</text>
+          <rect x="30" y="30" width="110" height="34" rx="8" fill="var(--surface)" stroke="var(--border)"/>
+          <text x="85" y="52" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11" fill="var(--text-2)">SSO</text>
+          <rect x="30" y="176" width="110" height="34" rx="8" fill="var(--surface)" stroke="var(--border)"/>
+          <text x="85" y="198" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11" fill="var(--text-2)">Audit log</text>
+          <rect x="300" y="103" width="110" height="34" rx="8" fill="var(--surface)" stroke="var(--border)"/>
+          <text x="355" y="125" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11" fill="var(--text-2)">Bulk</text>
+        </svg>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap">
+    <div class="feature-row reverse">
+      <div class="feature-copy">
+        <h2>Why the honest labels</h2>
+        <p>A tier marked <strong>Planned</strong> cannot be purchased. We do not take payment for features that do not exist yet; when a tier ships, the stamp changes to <strong>Available</strong> the same day.</p>
+        <div class="cta-row"><a class="next-link" href="{% url 'verification' %}">Get told when it ships</a></div>
+      </div>
+      <div class="feature-art" aria-hidden="true">
+        <svg viewBox="0 0 440 240" role="presentation">
+          <g transform="rotate(-2 95 120)">
+            <rect x="20" y="75" width="150" height="90" rx="10" fill="var(--surface)" stroke="var(--warn)" stroke-width="1.4"/>
+            <text x="95" y="113" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="13" letter-spacing="1" fill="var(--warn)">PLANNED</text>
+            <text x="95" y="135" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" fill="var(--muted)">not for sale yet</text>
+          </g>
+          <path d="M182,120 C210,120 224,108 246,104" fill="none" stroke="var(--teal)" stroke-width="1.5" stroke-dasharray="5 4"/>
+          <polygon points="246,98 256,103 248,110" fill="var(--teal)"/>
+          <g transform="rotate(1.5 325 115)">
+            <rect x="250" y="70" width="150" height="90" rx="10" fill="var(--brass-soft)" stroke="var(--brass)" stroke-width="1.4"/>
+            <text x="325" y="108" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="13" letter-spacing="1" fill="var(--brass)">AVAILABLE</text>
+            <path d="M313,124 L319,130 L333,118" fill="none" stroke="var(--brass)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </g>
+          <text x="220" y="196" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" fill="var(--muted)">same day it ships</text>
+        </svg>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

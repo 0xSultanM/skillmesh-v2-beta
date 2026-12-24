@@ -8,7 +8,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
 from django.test import Client, SimpleTestCase, TestCase, override_settings
 
-from analyzer import github, heuristics, jobpage, net, roadmap, scoring
+from analyzer import github, heuristics, jobpage, multi, net, roadmap, scoring
 from analyzer.extraction import normalize_job, normalize_profile
 from analyzer.privacy import redact_pii
 from taxonomy.normalizer import get_index, invalidate_index
@@ -167,6 +167,143 @@ class RoadmapTests(SimpleTestCase):
         prof = {"skills": [{"slug": "python", "name": "Python", "strength": "applied"}]}
         plan = roadmap.build_roadmap(scoring.score(job, prof), prof)
         self.assertEqual(plan["step_count"], 0)
+
+
+    def test_priority_gain_fields_and_ordering(self):
+        job = {"required": [
+            {"slug": "kubernetes", "name": "Kubernetes", "known": True},
+            {"slug": "postgresql", "name": "PostgreSQL", "known": True},
+        ], "preferred": []}
+        prof = {"skills": [{"slug": "mysql", "name": "MySQL", "strength": "listed"}]}
+        rep = scoring.score(job, prof)
+        steps = roadmap.build_steps(rep, prof)
+        by = {s["slug"]: s for s in steps}
+        # Missing required skill recovers the full 0.55 component weight.
+        self.assertAlmostEqual(by["kubernetes"]["score_gain"], 55.0, places=1)
+        # A related held skill gives partial credit, so less is recoverable.
+        self.assertGreater(by["postgresql"]["score_gain"], 0.0)
+        self.assertLess(by["postgresql"]["score_gain"], by["kubernetes"]["score_gain"])
+        for s in steps:
+            self.assertIn("gain_per_hour", s)
+        rates = [s["gain_per_hour"] for s in steps if s["priority"] == "required"]
+        self.assertEqual(rates, sorted(rates, reverse=True))
+
+
+class MultiJobTests(SimpleTestCase):
+    def setUp(self):
+        invalidate_index()
+
+    def _profile(self, *skills):
+        return {"skills": [{"slug": s, "name": s.title(), "strength": "applied"} for s in skills]}
+
+    def test_demand_counts_skill_once_per_job(self):
+        jobs = [
+            {"required": [{"slug": "python", "name": "Python"},
+                          {"slug": "docker", "name": "Docker"},
+                          {"slug": "docker", "name": "Docker"}],
+             "preferred": []},
+            {"required": [{"slug": "python", "name": "Python"}],
+             "preferred": [{"slug": "docker", "name": "Docker"}]},
+        ]
+        out = multi.aggregate_multi(jobs, self._profile("python"))
+        by = {d["slug"]: d for d in out["demand"]}
+        self.assertEqual(by["python"]["asked_in"], 2)
+        self.assertTrue(by["python"]["has"])
+        self.assertEqual(by["docker"]["asked_in"], 2)          # once per posting
+        self.assertEqual(by["docker"]["required_count"], 1)    # required wins
+        self.assertEqual(by["docker"]["preferred_count"], 1)
+        self.assertFalse(by["docker"]["has"])
+        self.assertEqual(out["job_count"], 2)
+
+    def test_aggregated_gain_is_sum_over_jobs_divided_by_jobs(self):
+        jobs = [
+            {"required": [{"slug": "docker", "name": "Docker"}], "preferred": []},
+            {"required": [], "preferred": [{"slug": "docker", "name": "Docker"}]},
+        ]
+        out = multi.aggregate_multi(jobs, self._profile("python"))
+        steps = {s["slug"]: s for p in out["roadmap"]["phases"] for s in p["steps"]}
+        self.assertIn("docker", steps)
+        # required 0.55*100 = 55, preferred 0.15*100 = 15 -> (55+15)/2 = 35
+        self.assertAlmostEqual(steps["docker"]["score_gain"], 35.0, places=1)
+        self.assertEqual(steps["docker"]["asked_in"], 2)
+        self.assertEqual(steps["docker"]["jobs_total"], 2)
+        self.assertGreater(steps["docker"]["gain_per_hour"], 0.0)
+
+    def test_fully_evidenced_skill_produces_no_step(self):
+        jobs = [{"required": [{"slug": "python", "name": "Python"}], "preferred": []},
+                {"required": [{"slug": "python", "name": "Python"}], "preferred": []}]
+        out = multi.aggregate_multi(jobs, self._profile("python"))
+        steps = {s["slug"]: s for p in out["roadmap"]["phases"] for s in p["steps"]}
+        self.assertNotIn("python", steps)
+        by = {d["slug"]: d for d in out["demand"]}
+        self.assertTrue(by["python"]["has"])
+
+    def test_requires_at_least_one_job(self):
+        with self.assertRaises(ValueError):
+            multi.aggregate_multi([], self._profile("python"))
+
+
+@override_settings(SKILLMESH={**settings.SKILLMESH, "LLM_ENABLED": False, "LIVE_DISCOVERY": False})
+class QuizTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        call_command("seed_taxonomy", stdout=io.StringIO())
+        call_command("seed_quiz", stdout=io.StringIO())
+
+    def setUp(self):
+        invalidate_index()
+        self.c = Client()
+
+    def post(self, url, payload):
+        return self.c.post(url, data=json.dumps(payload), content_type="application/json")
+
+    def _questions(self, slug="python"):
+        from analyzer.models import QuizQuestion
+        return list(QuizQuestion.objects.filter(skill__slug=slug, active=True))
+
+    def test_start_serves_questions_without_answers(self):
+        r = self.c.get("/api/quiz/python/")
+        self.assertEqual(r.status_code, 200)
+        data = r.json()
+        self.assertEqual(len(data["questions"]), 5)
+        self.assertEqual(data["pass_mark"], 70)
+        for q in data["questions"]:
+            self.assertNotIn("correct_index", q)
+            self.assertEqual(len(q["choices"]), 4)
+
+    def test_unknown_skill_has_no_quiz(self):
+        self.assertEqual(self.c.get("/api/quiz/astrophysics/").status_code, 404)
+
+    def test_pass_grades_and_verifies_with_floor_70(self):
+        token = "test-token-1234567890"
+        qs = self._questions()[:5]
+        answers = [{"id": q.pk, "choice": q.correct_index} for q in qs]
+        r = self.post("/api/quiz/python/submit/", {"token": token, "answers": answers})
+        self.assertEqual(r.status_code, 200)
+        data = r.json()
+        self.assertTrue(data["passed"])
+        self.assertEqual(data["score"], 100)
+        self.assertEqual(data["verified_level"], 70)
+        status = self.c.get(f"/api/quiz/python/status/?token={token}").json()
+        self.assertTrue(status["verified"])
+        self.assertEqual(status["verified_level"], 70)
+
+    def test_failure_sets_cooldown(self):
+        token = "test-token-fail-1234"
+        qs = self._questions()[:5]
+        wrong = [{"id": q.pk, "choice": (q.correct_index + 1) % 4} for q in qs]
+        r = self.post("/api/quiz/python/submit/", {"token": token, "answers": wrong})
+        self.assertEqual(r.status_code, 200)
+        self.assertFalse(r.json()["passed"])
+        again = self.post("/api/quiz/python/submit/", {"token": token, "answers": wrong})
+        self.assertEqual(again.status_code, 429)
+
+
+class VerifiedFloorTests(SimpleTestCase):
+    def test_verified_level_sets_the_floor(self):
+        self.assertEqual(scoring.candidate_level({"sources": ["verified"], "verified_level": 72}, "exact", 0), 72)
+        self.assertGreaterEqual(
+            scoring.candidate_level({"sources": ["verified"], "verified_level": 70}, "related", 0), 35)
 
 
 class PrivacyTests(SimpleTestCase):

@@ -81,22 +81,44 @@ def _client() -> anthropic.Anthropic:
     return anthropic.Anthropic(timeout=90.0, max_retries=2)
 
 
+def _call(model: str, task: str, document: str, schema: type[BaseModel]) -> BaseModel:
+    response = _client().beta.messages.parse(
+        model=model,
+        # Structured extraction output is small; a tighter cap bounds worst-case
+        # generation time (latency) without truncating real results.
+        max_tokens=int(os.getenv("LLM_MAX_TOKENS", "8000")),
+        system=SYSTEM,
+        messages=[{"role": "user", "content": f"<document>\n{document}\n</document>\n\n{task}"}],
+        output_format=schema,
+        # Extraction needs speed, not depth: default to low effort.
+        output_config={"effort": os.getenv("LLM_EFFORT", "low")},
+        # Route around safety-classifier false positives without maintaining a model list.
+        betas=["server-side-fallback-2026-07-01"],
+        fallbacks="default",
+    )
+    if response.stop_reason == "refusal":
+        raise LLMUnavailable("refusal")
+    if response.stop_reason == "max_tokens" or response.parsed_output is None:
+        raise LLMUnavailable("incomplete")
+    return response.parsed_output
+
+
 def _parse(task: str, document: str, schema: type[BaseModel]) -> BaseModel:
     if not llm_configured():
         raise LLMUnavailable("LLM not configured")
-    model = settings.SKILLMESH["ANTHROPIC_MODEL"]
+    # Prefer the fast-tier extraction model; fall back to the reasoning model.
+    model = settings.SKILLMESH.get("ANTHROPIC_EXTRACT_MODEL") or settings.SKILLMESH["ANTHROPIC_MODEL"]
     try:
-        response = _client().beta.messages.parse(
-            model=model,
-            max_tokens=16000,
-            system=SYSTEM,
-            messages=[{"role": "user", "content": f"<document>\n{document}\n</document>\n\n{task}"}],
-            output_format=schema,
-            output_config={"effort": os.getenv("LLM_EFFORT", "medium")},
-            # Route around safety-classifier false positives without maintaining a model list.
-            betas=["server-side-fallback-2026-07-01"],
-            fallbacks="default",
-        )
+        try:
+            return _call(model, task, document, schema)
+        except anthropic.APIStatusError as exc:
+            # Configured extraction model unknown/unavailable -> one retry on
+            # the main model before giving up to heuristics.
+            fallback = settings.SKILLMESH["ANTHROPIC_MODEL"]
+            if exc.status_code in (400, 404) and model != fallback:
+                log.warning("Extraction model %s rejected (%s); retrying with %s.", model, exc.status_code, fallback)
+                return _call(fallback, task, document, schema)
+            raise
     except anthropic.AuthenticationError as exc:
         log.warning("Anthropic authentication failed; using heuristics.")
         raise LLMUnavailable("auth") from exc
@@ -111,12 +133,6 @@ def _parse(task: str, document: str, schema: type[BaseModel]) -> BaseModel:
         raise LLMUnavailable("connection") from exc
     except anthropic.AnthropicError as exc:  # e.g. missing credentials
         raise LLMUnavailable("client") from exc
-
-    if response.stop_reason == "refusal":
-        raise LLMUnavailable("refusal")
-    if response.stop_reason == "max_tokens" or response.parsed_output is None:
-        raise LLMUnavailable("incomplete")
-    return response.parsed_output
 
 
 def extract_job(text: str) -> dict:

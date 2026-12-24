@@ -38,7 +38,9 @@
   --shadow-lg: 0 4px 16px rgba(13, 43, 46, 0.12);
   
   color-scheme: light;
-  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font: "Public Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-display: "Bricolage Grotesque", "Trebuchet MS", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
   --sidebar-width: 260px;
 }
 
@@ -89,7 +91,7 @@ body {
 
 a { color: var(--primary); text-decoration: none; }
 a:hover { text-decoration: underline; }
-h1, h2, h3, h4 { line-height: 1.3; margin: 0 0 0.5rem; color: var(--text); }
+h1, h2, h3, h4 { font-family: var(--font-display); letter-spacing: -0.01em; line-height: 1.3; margin: 0 0 0.5rem; color: var(--text); }
 [hidden] { display: none !important; }
 
 /* Layout */
@@ -137,6 +139,8 @@ h1, h2, h3, h4 { line-height: 1.3; margin: 0 0 0.5rem; color: var(--text); }
 }
 
 .sidebar-brand-text {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
   font-weight: 700;
   font-size: 1.15rem;
   color: var(--sidebar-text);
@@ -182,6 +186,7 @@ h1, h2, h3, h4 { line-height: 1.3; margin: 0 0 0.5rem; color: var(--text); }
 }
 
 .sidebar-item-num {
+  font-family: var(--font-mono);
   font-size: 0.85rem;
   color: var(--sidebar-text-muted);
   font-weight: 600;
@@ -249,6 +254,7 @@ h1, h2, h3, h4 { line-height: 1.3; margin: 0 0 0.5rem; color: var(--text); }
 /* Main content */
 .main-content {
   flex: 1;
+  min-width: 0;
   margin-left: var(--sidebar-width);
   display: flex;
   flex-direction: column;
@@ -325,6 +331,7 @@ h1, h2, h3, h4 { line-height: 1.3; margin: 0 0 0.5rem; color: var(--text); }
 }
 
 .page-title {
+  font-family: var(--font-display);
   font-size: 2.25rem;
   font-weight: 700;
   margin: 0 0 12px;
@@ -1047,6 +1054,7 @@ select:focus {
 }
 
 .results-title {
+  font-family: var(--font-display);
   font-size: 2rem;
   font-weight: 700;
   margin: 0 0 8px;
@@ -1111,6 +1119,9 @@ select:focus {
 }
 
 .score-label b {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
   font-size: 2.75rem;
   font-weight: 800;
   color: var(--text);
@@ -2835,7 +2846,7 @@ select:focus {
   }
   
   .topbar {
-    padding: 20px 24px;
+    padding: 20px 24px 20px 76px;
   }
   
   .footer {
@@ -2864,3 +2875,84 @@ select:focus {
     padding: 20px;
   }
 }
+
+/* --- mobile polish (audit 2026-12-27) --- */
+@media (max-width: 700px) {
+  .study-control { flex-direction: column; align-items: stretch; min-width: 0; gap: 10px; }
+  .analyze-bar { padding: 20px; }
+}
+
+.roadmap-stat-gain {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--primary);
+  margin-top: 4px;
+}
+
+/* --- multi-job comparison --- */
+.job-list { display: flex; flex-direction: column; gap: 6px; }
+.job-list-row { display: flex; align-items: center; gap: 10px; padding: 8px 10px;
+  border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-2); font-size: .92rem; }
+.job-list-name { font-weight: 600; }
+.job-list-company { color: var(--muted); font-size: .85rem; }
+.job-list-row .x { margin-left: auto; }
+
+.demand-row { display: grid; grid-template-columns: 150px 1fr 120px 92px; gap: 12px;
+  align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border-light); }
+.demand-name { font-weight: 600; font-size: .92rem; }
+.demand-track { height: 10px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+.demand-fill { height: 100%; background: var(--primary); border-radius: 999px; }
+.demand-fill.has { opacity: .35; }
+.demand-meta { font-size: .85rem; color: var(--text-secondary); font-family: var(--font-mono); }
+.status-pill { font-size: .78rem; font-weight: 600; padding: 3px 10px; border-radius: 999px; justify-self: end; white-space: nowrap; }
+.status-pill.status-matched { color: var(--good); background: var(--good-soft); }
+.status-pill.status-missing { color: var(--bad); background: var(--bad-soft); }
+@media (max-width: 700px) {
+  .demand-row { grid-template-columns: 1fr auto; grid-template-areas: "name status" "track track" "meta meta"; row-gap: 6px; }
+  .demand-name { grid-area: name; } .demand-track { grid-area: track; }
+  .demand-meta { grid-area: meta; } .status-pill { grid-area: status; }
+}
+
+/* --- verified evidence + quiz --- */
+:root { --brass: #755614; --brass-soft: #f4ebdc; }
+:root[data-theme="dark"] { --brass: #d9b25f; --brass-soft: #2e2513; }
+
+.verify-badge {
+  display: inline-block; margin-top: 6px; font-family: var(--font-mono);
+  font-size: .7rem; letter-spacing: .06em; border: 1px solid var(--brass);
+  color: var(--brass); background: var(--brass-soft); border-radius: 3px;
+  padding: 2px 8px; transform: rotate(-1.5deg);
+}
+.verify-link { display: inline-block; margin-top: 6px; font-size: .8rem; font-weight: 600; }
+
+#quizApp { max-width: 780px; }
+.quiz-title { font-size: 2rem; margin: 0 0 6px; }
+.quiz-sub { color: var(--text-secondary); margin: 0 0 22px; }
+.quiz-q {
+  border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 18px 20px; margin-bottom: 14px; background: var(--surface);
+}
+.quiz-prompt { font-weight: 600; padding: 0; margin: 0 0 12px; font-size: 1rem; }
+.quiz-choice {
+  display: flex; gap: 10px; align-items: center; padding: 9px 10px;
+  border-radius: 8px; cursor: pointer; border: 1px solid transparent;
+}
+.quiz-choice:hover { background: var(--surface-2); }
+.quiz-choice input { accent-color: var(--primary); }
+.quiz-actions { display: flex; gap: 10px; margin-top: 18px; flex-wrap: wrap; }
+.quiz-result {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 28px;
+}
+.stamp-verified-badge {
+  display: inline-block; margin-bottom: 14px; font-family: var(--font-mono);
+  font-size: .8rem; letter-spacing: .08em; border: 1.5px solid var(--brass);
+  color: var(--brass); background: var(--brass-soft); border-radius: 4px;
+  padding: 4px 12px; transform: rotate(-1.5deg);
+}
+.quiz-note { color: var(--text-secondary); font-size: .9rem; }
+.quiz-missed { margin-top: 18px; }
+.quiz-missed-title { font-size: 1.05rem; margin: 0 0 10px; }
+.quiz-missed ul { margin: 0; padding-left: 18px; }
+.quiz-missed li { margin-bottom: 10px; color: var(--text-secondary); }
+.quiz-expl { font-size: .85rem; color: var(--muted); margin-top: 2px; }

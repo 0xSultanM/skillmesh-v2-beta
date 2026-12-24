@@ -37,6 +37,9 @@ def _run_setup():
             from django.contrib.auth.models import User
             if not User.objects.filter(username=admin_user).exists():
                 User.objects.create_superuser(admin_user, admin_email, admin_pass)
+    # Verification bank is versioned and idempotent per skill+version, so it is
+    # safe to ensure on every setup pass (not only on an empty database).
+    call_command('seed_quiz', verbosity=0)
     print("✓ Database setup complete.")
 
 

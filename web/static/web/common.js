@@ -14,10 +14,17 @@
   const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
 
   function h(tag, attrs = {}, ...children) {
-    const el = document.createElement(tag);
+    const SVG_NS = "http://www.w3.org/2000/svg";
+    const SVG_TAGS = new Set([
+      "svg", "g", "circle", "ellipse", "path", "line", "polyline", "polygon",
+      "rect", "text", "tspan", "defs", "linearGradient", "radialGradient",
+      "stop", "clipPath", "mask", "pattern", "use", "title", "desc"
+    ]);
+    const isSvg = SVG_TAGS.has(tag);
+    const el = isSvg ? document.createElementNS(SVG_NS, tag) : document.createElement(tag);
     for (const [k, v] of Object.entries(attrs || {})) {
       if (v == null || v === false) continue;
-      if (k === "class") el.className = v;
+      if (k === "class") { if (isSvg) el.setAttribute("class", v); else el.className = v; }
       else if (k === "text") el.textContent = v;
       else if (k.startsWith("on") && typeof v === "function") el.addEventListener(k.slice(2), v);
       else el.setAttribute(k, v === true ? "" : v);

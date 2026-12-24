@@ -1,0 +1,259 @@
+{% extends "web/site/base.html" %}
+{% load static %}
+
+{% block title %}SkillMesh AI — Know your fit, see the evidence, close the gap{% endblock %}
+{% block description %}Score your resume and public code against a real job posting. Every number links to its evidence, and you get a prerequisite-ordered learning plan for the gaps.{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <div class="wrap">
+    <div class="hero-grid">
+      <div>
+        <h1>Know your fit. See the evidence. Close the gap.</h1>
+        <p class="lead">SkillMesh AI scores your resume and public code against a real job posting, shows the proof behind every number, and builds the learning plan that gets you hired.</p>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="{% url 'index' %}">Analyze my fit</a>
+          <a class="btn btn-secondary" href="{% url 'product' %}">See how scoring works</a>
+        </div>
+        <p class="micro hero-note">No account needed · Resume processed in memory · Free</p>
+      </div>
+
+      <div class="art-stage" id="heroArt">
+        <svg viewBox="0 0 640 520" role="img" aria-labelledby="artTitle artDesc">
+          <title id="artTitle">The SkillMesh path, drawn as three isometric platforms</title>
+          <desc id="artDesc">A resume sits on the Assess platform. Evidence threads run from it, through a stack of learning steps on the Learn platform, to a brass verification stamp on the Verify platform, and resolve into a fit score chip of 68 out of 100. A dashed tile shows an unevidenced gap.</desc>
+
+          <!-- faint mesh threads -->
+          <path class="thread thread-soft" d="M95,252 Q60,170 150,150" opacity=".35"/>
+          <circle class="node node-soft" cx="150" cy="150" r="2.6"/>
+          <path class="thread thread-soft" d="M272,210 Q330,110 420,135" opacity=".35"/>
+          <circle class="node node-soft" cx="420" cy="135" r="2.6"/>
+
+          <!-- Assess platform -->
+          <g>
+            <path class="slab-left" d="M40,400 L150,455 L150,495 L40,440 Z"/>
+            <path class="slab-right" d="M260,400 L150,455 L150,495 L260,440 Z"/>
+            <path class="slab-top" d="M150,345 L260,400 L150,455 L40,400 Z"/>
+            <path class="slab-edge" d="M150,345 L260,400 L150,455 L40,400 Z"/>
+            <polygon class="paper-card" points="95,397 161,364 161,288 95,321"/>
+            <line class="paper-line" x1="103" y1="385" x2="153" y2="360"/>
+            <line class="paper-line" x1="103" y1="371" x2="153" y2="346"/>
+            <line class="paper-line" x1="103" y1="357" x2="137" y2="340"/>
+            <circle class="paper-dot" cx="110" cy="339" r="3"/>
+            <text class="art-label" x="150" y="514" text-anchor="middle">Assess</text>
+          </g>
+
+          <!-- Learn platform -->
+          <g>
+            <path class="slab-left" d="M230,305 L330,355 L330,395 L230,345 Z"/>
+            <path class="slab-right" d="M430,305 L330,355 L330,395 L430,345 Z"/>
+            <path class="slab-top" d="M330,255 L430,305 L330,355 L230,305 Z"/>
+            <path class="slab-edge" d="M330,255 L430,305 L330,355 L230,305 Z"/>
+            <polygon class="stack-plate stack-1" points="286,309 332,332 286,355 240,332"/>
+            <polygon class="stack-plate stack-2" points="314,291 360,314 314,337 268,314"/>
+            <polygon class="stack-plate stack-3" points="342,273 388,296 342,319 296,296"/>
+            <text class="art-label" x="330" y="412" text-anchor="middle">Learn</text>
+          </g>
+
+          <!-- Verify platform + goal -->
+          <g>
+            <path class="slab-left" d="M420,215 L505,257.5 L505,295.5 L420,253 Z"/>
+            <path class="slab-right" d="M590,215 L505,257.5 L505,295.5 L590,253 Z"/>
+            <path class="slab-top" d="M505,172.5 L590,215 L505,257.5 L420,215 Z"/>
+            <path class="slab-edge" d="M505,172.5 L590,215 L505,257.5 L420,215 Z"/>
+            <line class="flag-pole" x1="560" y1="205" x2="560" y2="142"/>
+            <path class="flag" d="M560,142 L586,150 L560,158 Z"/>
+            <polygon class="tile-brass" points="488,182 528,202 488,222 448,202"/>
+            <path class="stamp-check" d="M474,201 L483,210 L503,190"/>
+            <text class="art-label" x="505" y="314" text-anchor="middle">Verify</text>
+
+            <rect class="score-chip" x="455" y="75" width="100" height="46" rx="10"/>
+            <text class="score-chip-text" x="492" y="104" text-anchor="middle" font-size="22">68</text>
+            <text class="score-chip-dim" x="516" y="104" font-size="11">/100</text>
+          </g>
+
+          <!-- floating evidence tiles -->
+          <polygon class="tile" points="95,235 129,252 95,269 61,252"/>
+          <polygon class="tile-dashed" points="218,279 252,296 218,313 184,296"/>
+          <polygon class="tile-alt" points="272,193 306,210 272,227 238,210"/>
+
+          <!-- threads (the story) -->
+          <path class="thread thread-t1" d="M95,252 Q190,160 336,287"/>
+          <path class="thread thread-t2" d="M388,296 Q450,240 452,203"/>
+          <path class="thread thread-gap thread-t3" d="M218,279 Q268,236 322,283"/>
+          <path class="thread thread-brass thread-t4" d="M488,222 Q502,180 505,124"/>
+        </svg>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section no-rule" style="padding-top:8px">
+  <div class="wrap">
+    <div class="steps">
+      <div class="step">
+        <span class="idx">01</span>
+        <h3>Assess</h3>
+        <p>Upload a resume, paste a job posting, optionally add a GitHub username. Everything is processed in memory.</p>
+      </div>
+      <div class="step">
+        <span class="idx">02</span>
+        <h3>Plan</h3>
+        <p>A prerequisite-ordered roadmap: what to close first, how many hours, and one portfolio project per skill.</p>
+      </div>
+      <div class="step">
+        <span class="idx">03</span>
+        <h3>Learn</h3>
+        <p>Curated free resources and TutMesh tracking with streaks, a study heatmap, and time in the player.</p>
+      </div>
+      <div class="step">
+        <span class="idx">04</span>
+        <h3>Track</h3>
+        <p>Re-analyze after progress. Your score moves only when the evidence does.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap">
+    <div class="section-head">
+      <h2>Every number has a receipt</h2>
+      <a class="link next-link" href="{% url 'product' %}#scoring">How scoring works</a>
+    </div>
+    <div class="ledger">
+      <div class="ledger-top">
+        <div>
+          <div class="micro">Fit score</div>
+          <div class="ledger-score">68<span class="denom">/100</span></div>
+        </div>
+        <div class="ledger-meta">
+          <div class="role">Senior Backend Engineer</div>
+          <div class="sub">Acme Corp · 9 of 12 required skills evidenced</div>
+          <span class="sample-tag">Sample analysis</span>
+        </div>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th style="width:30%">Claim</th>
+            <th class="proof-col" style="width:45%">Proof</th>
+            <th style="width:25%;text-align:right">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="claim">Python</td>
+            <td class="proof proof-col"><span class="dot dot-on"></span>Applied · 6 yrs · confirmed by GitHub</td>
+            <td style="text-align:right"><span class="stamp stamp-verified">VERIFIED</span></td>
+          </tr>
+          <tr>
+            <td class="claim">PostgreSQL</td>
+            <td class="proof proof-col"><span class="dot dot-on"></span>Applied · schema design</td>
+            <td style="text-align:right"><span class="stamp stamp-verified">VERIFIED</span></td>
+          </tr>
+          <tr>
+            <td class="claim">Docker</td>
+            <td class="proof proof-col"><span class="dot dot-hollow"></span>Listed only · no project evidence</td>
+            <td style="text-align:right"><span class="stamp stamp-claimed">CLAIMED</span></td>
+          </tr>
+          <tr>
+            <td class="claim">Kubernetes</td>
+            <td class="proof proof-col">— no evidence</td>
+            <td style="text-align:right"><span class="stamp stamp-gap">GAP</span></td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="ledger-foot">
+        <div class="next-step">Next: close <strong>2 required gaps</strong> — 14 weeks at 8 h/week</div>
+        <a class="next-link" href="{% url 'index' %}">Run it on my resume</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap">
+    <div class="grid-2">
+      <div>
+        <h2>For students and career switchers</h2>
+        <p class="lead" style="margin-top:14px">See what a posting actually asks for, what you can prove today, and the fastest order to learn the rest — without an account or a paywall.</p>
+        <div class="cta-row"><a class="btn btn-primary" href="{% url 'index' %}">Analyze my fit</a></div>
+      </div>
+      <div>
+        <h2>For recruiters and teams</h2>
+        <p class="lead" style="margin-top:14px">Readiness instead of keyword matches: scores that trace to evidence, and a verification layer on the way. Blind screening pilots are planned.</p>
+        <div class="cta-row"><a class="btn btn-secondary" href="{% url 'pricing' %}">See plans</a></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap">
+    <div class="grid-2" style="align-items:center">
+      <div class="card">
+        <h4>What a verified claim will show</h4>
+        <p style="margin:10px 0 0">Level, assessment result, and the evidence chain behind it — shareable as a link, without exposing the resume.</p>
+        <div class="cta-row" style="margin-top:16px">
+          <span class="stamp stamp-verified">VERIFIED</span>
+          <span class="stamp stamp-claimed">CLAIMED</span>
+          <span class="stamp stamp-gap">GAP</span>
+        </div>
+      </div>
+      <div>
+        <span class="stamp stamp-planned">IN DEVELOPMENT</span>
+        <h2 style="margin-top:14px">Next: verified proof of skill</h2>
+        <p class="lead" style="margin-top:12px">Short assessments and project checks that upgrade a claim to verified evidence — with a proof link you control, and blind screening for recruiters.</p>
+        <div class="cta-row"><a class="btn btn-primary" href="{% url 'verification' %}">Join the waitlist</a>
+          <a class="btn btn-secondary" href="{% url 'quiz' slug='python' %}">Try a Python quiz</a></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap">
+    <div class="cta-band">
+      <div class="cta-copy">
+        <h2>Start with the job you actually want</h2>
+        <p>Paste the posting. Get the score, the receipts, and the plan — in one pass.</p>
+        <div class="cta-row"><a class="btn btn-primary" href="{% url 'index' %}">Analyze my fit</a></div>
+      </div>
+      <div class="cta-art" aria-hidden="true">
+        <svg viewBox="0 0 460 210" role="presentation">
+          <!-- job posting card -->
+          <rect class="cta-card" x="8" y="34" width="168" height="132" rx="12"/>
+          <rect class="cta-line" x="26" y="52" width="92" height="9" rx="4"/>
+          <rect class="cta-line-soft" x="26" y="74" width="132" height="6" rx="3"/>
+          <rect class="cta-line-soft" x="26" y="88" width="118" height="6" rx="3"/>
+          <rect class="cta-line-soft" x="26" y="102" width="96" height="6" rx="3"/>
+          <rect x="26" y="128" width="44" height="18" rx="3" fill="none" stroke="var(--bad)" stroke-width="1.2"/>
+          <text x="33" y="141" font-family="IBM Plex Mono, monospace" font-size="9" fill="var(--bad)">GAP</text>
+          <!-- thread -->
+          <path class="cta-thread" d="M176,100 C218,100 232,100 282,100"/>
+          <polygon points="229,94 235,100 229,106 223,100" fill="var(--teal)"/>
+          <!-- roadmap card -->
+          <rect class="cta-card" x="282" y="24" width="170" height="152" rx="12"/>
+          <rect class="cta-line" x="300" y="42" width="76" height="9" rx="4"/>
+          <rect x="300" y="68" width="11" height="11" rx="2" fill="var(--mint)" stroke="var(--teal)"/>
+          <path class="cta-check" d="M302.5,73.5 L305,76 L309.5,70.5"/>
+          <rect class="cta-line-soft" x="320" y="70" width="104" height="6" rx="3"/>
+          <rect x="300" y="94" width="11" height="11" rx="2" fill="var(--mint)" stroke="var(--teal)"/>
+          <path class="cta-check" d="M302.5,99.5 L305,102 L309.5,96.5"/>
+          <rect class="cta-line-soft" x="320" y="96" width="90" height="6" rx="3"/>
+          <rect x="300" y="120" width="11" height="11" rx="2" fill="none" stroke="var(--muted)" stroke-dasharray="3 2"/>
+          <rect class="cta-line-soft" x="320" y="122" width="78" height="6" rx="3"/>
+          <!-- score chip -->
+          <rect class="cta-chip" x="366" y="6" width="86" height="26" rx="8"/>
+          <text class="cta-chip-text" x="378" y="23" font-size="12">68 /100</text>
+        </svg>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{% static 'web/home-art.js' %}?v=1"></script>
+{% endblock %}

@@ -6,8 +6,20 @@
 
   const state = {
     profile: null, job: null, github: null, result: null, analysisId: null,
-    jobMode: "url", resumeFile: null,
+    jobMode: "url", resumeFile: null, jobsList: [],
   };
+
+  function verifiedList() {
+    const map = store.get("verified", {}) || {};
+    return Object.keys(map).map(slug => ({ slug, level: (map[slug] && map[slug].level) || 70 }));
+  }
+
+  function verifyControl(slug) {
+    const verified = (store.get("verified", {}) || {})[slug];
+    return verified
+      ? h("span", { class: "verify-badge", text: "VERIFIED" })
+      : h("a", { class: "verify-link", href: `/quiz/${slug}/`, text: "Verify this skill" });
+  }
 
   async function busy(btn, fn) {
     btn.classList.add("loading"); btn.disabled = true;
@@ -386,6 +398,7 @@
       }, s.name, h("button", { class: "x", type: "button", "aria-label": `Remove ${s.name}`, text: "×", onclick: () => { j.preferred.splice(i, 1); renderJob(); } }))));
     }
     
+    renderJobCompare();
     updateButtons();
   }
 
@@ -408,7 +421,7 @@
         profile.seniority = $("#pSeniority").value;
         profile.education = $("#pEducation").value;
         const data = await post("/api/analyze/", { json: {
-          job: state.job, profile, github: state.github,
+          job: state.job, profile, github: state.github, verified: verifiedList(),
           hours_per_week: Number(slider.value),
           include_preferred: $("#includePreferred").checked,
         }});
@@ -560,12 +573,14 @@
             h("div", { class: "roadmap-stat-content" },
               h("div", { class: "roadmap-stat-title", text: st.name }),
               h("div", { class: "roadmap-stat-meta", text: `${st.hours} h · Week${st.end_week > st.start_week ? `s ${st.start_week}-${st.end_week}` : ` ${st.start_week}`}` }),
+              st.score_gain ? h("div", { class: "roadmap-stat-gain", text: `+${st.score_gain} pts · ${st.gain_per_hour}/h` }) : null,
+                verifyControl(st.slug),
               st.project ? h("div", { class: "roadmap-stat-desc", text: st.project }) : null,
             ),
           )),
         ),
         h("div", { class: "roadmap-actions" },
-          h("button", { class: "btn primary large", id: "openRoadmapBtn", text: "Open learning roadmap →" }),
+          h("button", { class: "btn primary large", id: "openRoadmapBtn", text: "Open learning roadmap" }),
           h("div", { class: "roadmap-actions-right" },
             h("button", { class: "btn", id: "saveHistoryBtn", text: "Save to history" }),
             h("button", { class: "btn", id: "exportPdfBtn", text: "Export PDF" }),
@@ -643,6 +658,159 @@
     return (...args) => { clearTimeout(t); t = setTimeout(() => fn(...args), ms); };
   }
 
+  // ---------- multi-job comparison ----------
+  const MAX_COMPARE = 10;
+
+  function jobSignature(j) {
+    return `${(j.title || "").toLowerCase()}|${(j.company || "").toLowerCase()}|` +
+      (j.required || []).map(s => s.slug).sort().join(",");
+  }
+
+  function renderJobCompare() {
+    const list = state.jobsList;
+    const count = $("#jobCompareCount");
+    if (count) count.textContent = `${list.length} of ${MAX_COMPARE}`;
+    const box = $("#jobList");
+    if (box) {
+      box.replaceChildren(...list.map((j, i) => h("div", { class: "job-list-row" },
+        h("span", { class: "job-list-name", text: j.title || "Untitled job" }),
+        j.company ? h("span", { class: "job-list-company", text: j.company }) : null,
+        h("button", {
+          class: "x", type: "button", "aria-label": `Remove ${j.title || "job"}`, text: "×",
+          onclick: () => { list.splice(i, 1); renderJobCompare(); },
+        }),
+      )));
+      if (!list.length) {
+        box.append(h("p", { class: "hint", style: "margin:0", text: "No jobs added yet. Parse a posting, then add it here." }));
+      }
+    }
+    const add = $("#addJobBtn");
+    if (add) add.disabled = !state.job || list.length >= MAX_COMPARE;
+    const multi = $("#multiAnalyzeBtn");
+    if (multi) {
+      multi.disabled = list.length < 2;
+      multi.textContent = list.length >= 2 ? `Compare ${list.length} jobs` : "Compare jobs";
+    }
+  }
+
+  function setupMultiJob() {
+    renderJobCompare();
+    $("#addJobBtn")?.addEventListener("click", () => {
+      if (!state.job || state.jobsList.length >= MAX_COMPARE) return;
+      const sig = jobSignature(state.job);
+      if (state.jobsList.some(j => jobSignature(j) === sig)) {
+        toast("That job is already in the list.");
+        return;
+      }
+      state.jobsList.push(JSON.parse(JSON.stringify(state.job)));
+      renderJobCompare();
+    });
+    $("#multiAnalyzeBtn")?.addEventListener("click", () => {
+      if (state.jobsList.length < 2) return;
+      busy($("#multiAnalyzeBtn"), async () => {
+        const profile = state.profile || { skills: [], years_experience: 0, seniority: "unknown", education: "", domains: [] };
+        profile.years_experience = Number($("#pYears").value) || 0;
+        profile.seniority = $("#pSeniority").value;
+        profile.education = $("#pEducation").value;
+        const data = await post("/api/analyze/multi/", { json: {
+          jobs: state.jobsList,
+          profile,
+          verified: verifiedList(),
+          hours_per_week: Number($("#hoursSlider").value),
+          include_preferred: $("#includePreferred").checked,
+        }});
+        sessionStorage.setItem("sm:multiResults", JSON.stringify(data));
+        window.location.href = "/result/?multi=1";
+      });
+    });
+  }
+
+  function renderMultiResultsPage(data) {
+    const container = $("#resultsContainer");
+    if (!container) return;
+    const { job_count, average_score, demand, roadmap } = data;
+    const circumference = 2 * Math.PI * 52;
+    const offset = circumference * (1 - average_score / 100);
+    const steps = roadmap.phases.flatMap(p => p.steps).slice(0, 6);
+
+    container.replaceChildren(
+      h("div", { class: "results-container" },
+        h("div", { class: "results-header" },
+          h("div", null,
+            h("div", { class: "page-eyebrow", text: "MARKET VIEW" }),
+            h("h1", { class: "results-title", text: "Where the market points" }),
+            h("p", { class: "results-subtitle", text: `${job_count} postings · average fit ${average_score}/100` }),
+          ),
+          h("div", { class: "results-header-actions" },
+            h("button", { class: "btn", id: "printReportBtn", text: "Print report" }),
+          ),
+        ),
+        h("div", { class: "result-hero" },
+          h("div", { class: "score-circle" },
+            h("svg", { viewBox: "0 0 120 120" },
+              h("circle", { class: "score-circle-bg", cx: "60", cy: "60", r: "52" }),
+              h("circle", { class: "score-circle-fg", cx: "60", cy: "60", r: "52", style: `stroke-dasharray: ${circumference}; stroke-dashoffset: ${offset}` }),
+            ),
+            h("div", { class: "score-label" },
+              h("b", { text: String(Math.round(average_score)) }),
+              h("small", { text: "AVERAGE" }),
+            ),
+          ),
+          h("div", { class: "verdict-info" },
+            h("span", { class: "verdict-pill v-competitive", text: `${job_count} postings compared` }),
+            h("h2", { class: "verdict-title", text: "Demand first, points per hour second" }),
+            h("p", { class: "verdict-message", text: "Skills are ordered by how many postings ask for them, then by the fit points each closes per learning hour." }),
+          ),
+        ),
+        h("section", { class: "card", style: "margin-top:24px" },
+          h("h3", { style: "margin:0 0 14px;font-size:1.1rem", text: "Skill demand" }),
+          ...demand.slice(0, 12).map(d => h("div", { class: "demand-row" },
+            h("div", { class: "demand-name", text: d.name }),
+            h("div", { class: "demand-track" },
+              h("div", { class: "demand-fill" + (d.has ? " has" : ""), style: `width:${Math.max(4, Math.round(d.demand * 100))}%` })),
+            h("div", { class: "demand-meta", text: `${d.asked_in} of ${d.jobs_total} jobs` }),
+            h("span", { class: "status-pill " + (d.has ? "status-matched" : "status-missing"), text: d.has ? "You have it" : "Gap" }),
+          )),
+        ),
+        h("section", { class: "card", style: "margin-top:20px" },
+          h("h3", { style: "margin:0 0 14px;font-size:1.1rem", text: "Fastest points to close" }),
+          h("div", { class: "roadmap-stats" },
+            ...steps.map((st, i) => h("div", { class: "roadmap-stat-card" },
+              h("div", { class: "roadmap-stat-number", text: String(i + 1).padStart(2, "0") }),
+              h("div", { class: "roadmap-stat-content" },
+                h("div", { class: "roadmap-stat-title", text: st.name }),
+                h("div", { class: "roadmap-stat-meta", text: `${st.hours} h · ${st.asked_in || 0}/${st.jobs_total || job_count} jobs` }),
+                st.score_gain ? h("div", { class: "roadmap-stat-gain", text: `+${st.score_gain} pts · ${st.gain_per_hour}/h` }) : null,
+                  verifyControl(st.slug),
+              ),
+            )),
+          ),
+        ),
+        h("p", { class: "hint", style: "text-align:center;margin-top:20px;font-size:.85rem", text: "Your documents stay in memory; only public data is stored on the server." }),
+      ),
+    );
+    $("#printReportBtn")?.addEventListener("click", () => window.print());
+  }
+
+  /* Live resource discovery, after the score is already on screen. */
+  async function enrichResults(data) {
+    const steps = (data.roadmap && data.roadmap.phases || []).flatMap(p => p.steps || []);
+    if (!steps.length) return;
+    try {
+      const res = await post("/api/analyze/enrich/", {
+        json: { steps: steps.map(s => ({ slug: s.slug, name: s.name })) },
+      });
+      const map = (res && res.resources) || {};
+      steps.forEach(s => { if (map[s.slug]) s.resources = map[s.slug]; });
+    } catch (e) {
+      /* keep the cache/search-link fallback already rendered */
+    }
+  }
+
+  window.SM.enrichResults = enrichResults;
+
+  window.SM.renderMultiResults = renderMultiResultsPage;
+
   // ---------- init ----------
   document.addEventListener("DOMContentLoaded", () => {
     // Only run analyzer setup if we're on the analyzer page
@@ -651,6 +819,7 @@
       setupGithub();
       setupJob();
       setupAnalysis();
+      setupMultiJob();
       loadHealth();
       loadGithubStatus();
       restoreDraft();

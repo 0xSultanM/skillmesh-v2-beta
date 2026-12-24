@@ -1,17 +1,17 @@
 <!DOCTYPE html>
+{% load static %}
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}SkillMesh AI — Documentation{% endblock %}</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230d7377'/><text x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' fill='white' font-family='system-ui' font-weight='800' font-size='18'>S</text></svg>">
     <meta name="description" content="SkillMesh AI - From Skill Gaps to Career Goals. Technical documentation and product overview.">
     <meta property="og:title" content="SkillMesh AI Documentation">
     <meta property="og:description" content="From Skill Gaps to Career Goals">
     <meta property="og:type" content="website">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/static/docs/css/docs.css?v=6">
+    <link rel="stylesheet" href="{% static 'web/fonts/fonts.css' %}">
+    <link rel="stylesheet" href="/static/docs/css/docs.css?v=7">
     {% block extra_head %}{% endblock %}
 </head>
 <body class="docs-body">
@@ -20,3 +20,4 @@
     {% block extra_scripts %}{% endblock %}
 </body>
 </html>
+

@@ -72,27 +72,50 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "web.context_processors.deployment",
             ],
         },
     },
 ]
 
+# --- Production transport security -----------------------------------------
+# Vercel terminates TLS and forwards the protocol header.
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+
+if not DEBUG:
+    # Secure cookies in production; redirect/HSTS are opt-in via env so a
+    # misconfigured domain cannot be locked in accidentally.
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_SSL_REDIRECT = env_bool("DJANGO_SECURE_SSL_REDIRECT", False)
+    SECURE_HSTS_SECONDS = int(os.getenv("DJANGO_HSTS_SECONDS", "0"))
+
+
 WSGI_APPLICATION = "skillmesh.wsgi.application"
 
-# --- Database: PostgreSQL via DATABASE_URL env var -------------------------
-# Set DATABASE_URL in Vercel environment variables:
-#   postgresql://USER:PASSWORD@HOST:PORT/DBNAME
-# Free options: Supabase, Neon, Railway, Aiven
+# --- Database ---------------------------------------------------------------
+# Production (Vercel): PostgreSQL via DATABASE_URL env var (Neon/Supabase).
+# Local dev: no DATABASE_URL -> project SQLite file, so the app runs anywhere.
+# Postgres-only options are applied to the Postgres branch only.
 
-DATABASES = {
-    "default": dj_database_url.config(
-        default=os.getenv("DATABASE_URL", ""),
-        conn_max_age=0,
-        ssl_require=not DEBUG,
-    )
-}
-DATABASES["default"]["DISABLE_SERVER_SIDE_CURSORS"] = True
-DATABASES["default"].setdefault("OPTIONS", {})["options"] = "-c statement_timeout=30000"
+if os.getenv("DATABASE_URL"):
+    DATABASES = {
+        "default": dj_database_url.config(
+            default=os.environ["DATABASE_URL"],
+            conn_max_age=0,
+            ssl_require=not DEBUG,
+        )
+    }
+    DATABASES["default"]["DISABLE_SERVER_SIDE_CURSORS"] = True
+    DATABASES["default"].setdefault("OPTIONS", {})["options"] = "-c statement_timeout=30000"
+else:
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.sqlite3",
+            "NAME": os.getenv("SQLITE_PATH", str(BASE_DIR / "db.sqlite3")),
+            "OPTIONS": {"timeout": 20},
+        }
+    }
 
 
 
@@ -159,8 +182,16 @@ LOGGING = {
 # --- SkillMesh configuration ---------------------------------------------
 SKILLMESH = {
     "ANTHROPIC_MODEL": os.getenv("ANTHROPIC_MODEL", "claude-opus-5-5"),
+    # Extraction (resume/job -> structured JSON) is a schema-constrained task: a
+    # fast-tier model answers in ~1s vs several seconds of thinking time on the
+    # reasoning model. Falls back to ANTHROPIC_MODEL if the id is unavailable.
+    "ANTHROPIC_EXTRACT_MODEL": os.getenv("ANTHROPIC_EXTRACT_MODEL", "claude-haiku-4-5"),
     "LLM_ENABLED": env_bool("LLM_ENABLED", True),
     "REDACT_PII": env_bool("REDACT_PII", True),
+    # De-identified extraction cache (sha256 of redacted text -> normalized
+    # skill sets). Never stores documents; profile evidence quotes are stripped
+    # before caching. Set EXTRACTION_CACHE=0 for the strict stateless stance.
+    "EXTRACTION_CACHE": env_bool("EXTRACTION_CACHE", True),
     "YOUTUBE_API_KEY": os.getenv("YOUTUBE_API_KEY", ""),
     "BRAVE_SEARCH_API_KEY": os.getenv("BRAVE_SEARCH_API_KEY", ""),
     "GITHUB_TOKEN": os.getenv("GITHUB_TOKEN", ""),
@@ -169,7 +200,10 @@ SKILLMESH = {
     "GITHUB_OAUTH_REDIRECT_URI": os.getenv("GITHUB_OAUTH_REDIRECT_URI", ""),
     "GITHUB_FREE_ANALYSES": int(os.getenv("GITHUB_FREE_ANALYSES", "1")),
     "LIVE_DISCOVERY": env_bool("LIVE_DISCOVERY", True),
-    "DISCOVERY_BUDGET_SECONDS": float(os.getenv("DISCOVERY_BUDGET_SECONDS", "25")),
+    # Live resource discovery must never dominate the analysis wait: cached
+    # resources render instantly, and anything still missing falls back to
+    # search links (and gets discovered by refresh_resources later).
+    "DISCOVERY_BUDGET_SECONDS": float(os.getenv("DISCOVERY_BUDGET_SECONDS", "6")),
     "SCRAPE_TIMEOUT": float(os.getenv("SCRAPE_TIMEOUT", "10")),
     "SCRAPE_MAX_BYTES": int(os.getenv("SCRAPE_MAX_BYTES", str(3 * 1024 * 1024))),
     "SCRAPE_USER_AGENT": os.getenv("SCRAPE_USER_AGENT", "SkillMeshBot/0.1 (+job-skill-analysis)"),

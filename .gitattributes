@@ -1,0 +1,12 @@
+# Normalize line endings: repo stores LF, checkout LF (Vercel runs Linux;
+# build.sh must never get CRLF on Windows machines).
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.pdf binary
+*.zip binary
+*.woff binary
+*.woff2 binary
