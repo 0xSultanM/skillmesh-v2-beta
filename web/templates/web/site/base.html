@@ -1,0 +1,83 @@
+{% load static %}<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}SkillMesh AI — From Skill Gaps to Career Goals{% endblock %}</title>
+  <meta name="description" content="{% block description %}SkillMesh AI scores your resume and public code against a real job posting, shows the evidence behind every number, and builds the learning plan that gets you hired.{% endblock %}">
+  <meta name="theme-color" content="#0d7377">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230d7377'/><text x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' fill='white' font-family='system-ui' font-weight='800' font-size='18'>S</text></svg>">
+  <meta name="color-scheme" content="light dark">
+  <script src="{% static 'web/theme.js' %}"></script>
+  <link rel="stylesheet" href="{% static 'web/fonts/fonts.css' %}">
+  <link rel="stylesheet" href="{% static 'web/site.css' %}?v=1">
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+  <header class="site-head">
+    <div class="wrap">
+      <a class="wordmark" href="{% url 'home' %}">SkillMesh<span class="ai">AI</span></a>
+      <button class="nav-toggle" id="navToggle" type="button" aria-expanded="false" aria-controls="siteNav">Menu</button>
+      <nav class="site-nav" id="siteNav" aria-label="Primary">
+        <a href="{% url 'product' %}" {% if active == 'product' %}aria-current="page"{% endif %}>Product</a>
+        <a href="{% url 'pricing' %}" {% if active == 'pricing' %}aria-current="page"{% endif %}>Pricing</a>
+        <a href="{% url 'verification' %}" {% if active == 'verification' %}aria-current="page"{% endif %}>Verification</a>
+        <a href="/docs/" {% if active == 'docs' %}aria-current="page"{% endif %}>Docs</a>
+        <a href="{% url 'about' %}" {% if active == 'about' %}aria-current="page"{% endif %}>About</a>
+      </nav>
+      <div class="site-actions">
+        <a class="btn btn-primary btn-sm" href="{% url 'index' %}">Analyze my fit</a>
+        <button class="theme-btn" id="themeToggle" type="button" aria-label="Switch to dark mode">Dark mode</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    {% if messages %}
+      <div class="wrap" style="padding-top:24px">
+        {% for message in messages %}
+          <div class="msg {% if message.tags == 'error' %}msg-error{% endif %}">{{ message }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-foot">
+    <div class="wrap">
+      <div class="foot-grid">
+        <div class="foot-brand">
+          <div class="wordmark">SkillMesh<span class="ai">AI</span></div>
+          <p>From Skill Gaps to Career Goals. Explainable, privacy-first career intelligence.</p>
+        </div>
+        <div class="foot-col">
+          <h4>Product</h4>
+          <a href="{% url 'index' %}">Analyze a fit</a>
+          <a href="{% url 'product' %}">How it works</a>
+          <a href="{% url 'pricing' %}">Pricing</a>
+          <a href="{% url 'verification' %}">Verification</a>
+        </div>
+        <div class="foot-col">
+          <h4>Workspace</h4>
+          <a href="{% url 'tutmesh' %}">TutMesh tracker</a>
+          <a href="{% url 'history' %}">History</a>
+          <a href="/docs/">Documentation</a>
+        </div>
+        <div class="foot-col">
+          <h4>Company</h4>
+          <a href="{% url 'about' %}">About</a>
+          <a href="{% url 'privacy' %}">Privacy</a>
+          <a href="{% url 'terms' %}">Terms</a>
+        </div>
+      </div>
+      <div class="foot-bottom">
+        <span>© 2026 SkillMesh AI. Built for the Learnsphere AI — SkillBridge track.</span>
+        <span>Resumes stay in memory. No account needed.</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="{% static 'web/site.js' %}?v=1"></script>
+  {% block extra_scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,186 @@
+{% extends "web/site/base.html" %}
+{% load static %}
+
+{% block title %}Verified proof of skill — SkillMesh AI{% endblock %}
+{% block description %}Short assessments and project checks that turn a claimed skill into verified evidence, with a proof link you control. Join the pilot waitlist.{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <div class="wrap">
+    <div class="hero-grid">
+      <div>
+        <span class="stamp stamp-planned">IN DEVELOPMENT</span>
+        <h1 style="margin-top:16px">From claimed skill to verified proof</h1>
+        <p class="lead" style="margin-top:16px">Short assessments and project checks that upgrade a claim to evidence a recruiter can trust — with a proof link you control, and blind screening that keeps your identity yours.</p>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="#pilot">Join the pilot</a>
+          <a class="btn btn-secondary" href="{% url 'product' %}#scoring">How scoring works</a>
+        </div>
+        <p class="micro hero-note">Pilot in 2026 · no payment · no resume exposure</p>
+      </div>
+
+      <div class="art-stage" id="heroArt">
+        <svg viewBox="0 0 640 430" role="img" aria-labelledby="vTitle vDesc">
+          <title id="vTitle">A skill passport with verified skills and a masked recruiter view</title>
+          <desc id="vDesc">Three evidence chips — assessments, projects, and public code — connect by threads into a passport card. The card lists Python, PostgreSQL and Docker at graded levels, each carrying a brass VERIFIED stamp, plus a shareable proof link and a seal. A dashed link leads to a recruiter card where identity rows are masked and a badge reads MASKED.</desc>
+
+          <!-- evidence chips -->
+          <rect class="ev-chip" x="6" y="212" width="84" height="26" rx="8"/>
+          <text class="ev-chip-text" x="48" y="229" text-anchor="middle">Assessments</text>
+          <rect class="ev-chip" x="6" y="272" width="84" height="26" rx="8"/>
+          <text class="ev-chip-text" x="48" y="289" text-anchor="middle">Projects</text>
+          <rect class="ev-chip" x="6" y="332" width="84" height="26" rx="8"/>
+          <text class="ev-chip-text" x="48" y="349" text-anchor="middle">Public code</text>
+
+          <path class="thread thread-t1" d="M90,225 Q102,228 110,252"/>
+          <path class="thread thread-t2" d="M90,285 L110,285"/>
+          <path class="thread thread-t3" d="M90,345 Q102,342 110,318"/>
+
+          <!-- passport card -->
+          <rect class="pp-card" x="110" y="165" width="290" height="220" rx="16"/>
+          <text class="pp-header" x="134" y="196">SKILL PASSPORT</text>
+          <rect class="blind-bar" x="134" y="206" width="90" height="7" rx="3"/>
+          <rect class="blind-bar" x="230" y="206" width="40" height="7" rx="3"/>
+
+          <text class="pp-name" x="134" y="245">Python</text>
+          <text class="pp-level" x="246" y="245">78</text>
+          <rect class="pp-stamp" x="300" y="232" width="58" height="17" rx="2"/>
+          <text class="pp-stamp-text" x="329" y="244" text-anchor="middle">VERIFIED</text>
+          <line class="pp-row" x1="134" y1="258" x2="366" y2="258"/>
+
+          <text class="pp-name" x="134" y="280">PostgreSQL</text>
+          <text class="pp-level" x="246" y="280">71</text>
+          <rect class="pp-stamp" x="300" y="267" width="58" height="17" rx="2"/>
+          <text class="pp-stamp-text" x="329" y="279" text-anchor="middle">VERIFIED</text>
+          <line class="pp-row" x1="134" y1="293" x2="366" y2="293"/>
+
+          <text class="pp-name" x="134" y="315">Docker</text>
+          <text class="pp-level" x="246" y="315">65</text>
+          <rect class="pp-stamp" x="300" y="302" width="58" height="17" rx="2"/>
+          <text class="pp-stamp-text" x="329" y="314" text-anchor="middle">VERIFIED</text>
+
+          <rect class="pp-link" x="134" y="334" width="190" height="26" rx="6"/>
+          <text class="pp-link-text" x="146" y="351">/proof/7f3a-verified</text>
+          <rect class="pp-copy" x="300" y="341" width="7" height="10" rx="1"/>
+          <rect class="pp-copy" x="304" y="337" width="7" height="10" rx="1"/>
+
+          <circle class="seal" cx="368" cy="350" r="23"/>
+          <path class="seal-check" d="M357,350 L365,358 L379,342"/>
+
+          <!-- recruiter view, masked -->          <g transform="translate(0,54)">          <text class="ev-chip-text" x="525" y="52" text-anchor="middle">recruiter view</text>
+          <rect class="blind-card" x="430" y="66" width="190" height="178" rx="12"/>
+          <rect class="blind-bar" x="446" y="84" width="70" height="8" rx="3"/>
+          <text class="blind-rank" x="446" y="122">1</text>
+          <rect class="blind-bar" x="458" y="114" width="104" height="7" rx="3"/>
+          <rect class="blind-lock" x="576" y="111" width="9" height="8" rx="1"/>
+          <path class="blind-lock" d="M578,111 V108 a2.5,2.5 0 0 1 5,0 V111"/>
+          <text class="blind-rank" x="446" y="152">2</text>
+          <rect class="blind-bar" x="458" y="144" width="88" height="7" rx="3"/>
+          <rect class="blind-lock" x="576" y="141" width="9" height="8" rx="1"/>
+          <path class="blind-lock" d="M578,141 V138 a2.5,2.5 0 0 1 5,0 V141"/>
+          <text class="blind-rank" x="446" y="182">3</text>
+          <rect class="blind-bar" x="458" y="174" width="72" height="7" rx="3"/>
+          <rect class="blind-lock" x="576" y="171" width="9" height="8" rx="1"/>
+          <path class="blind-lock" d="M578,171 V168 a2.5,2.5 0 0 1 5,0 V171"/>
+          <rect class="blind-badge" x="512" y="198" width="94" height="26" rx="6"/>
+          <text class="blind-badge-text" x="559" y="215" text-anchor="middle">MASKED</text>
+
+          <path class="thread thread-gap thread-t4" d="M400,245 Q416,240 430,236"/>
+          <text class="ev-chip-text" x="470" y="272" text-anchor="middle" font-size="8.5">claims only</text>
+          </g>
+        </svg>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section no-rule" style="padding-top:8px">
+  <div class="wrap">
+    <div class="steps">
+      <div class="step">
+        <span class="idx">01</span>
+        <h3>Claim</h3>
+        <p>Pick a skill from your analysis. It starts as claimed — the level already reflects your evidence so far.</p>
+      </div>
+      <div class="step">
+        <span class="idx">02</span>
+        <h3>Assess</h3>
+        <p>A short, timed assessment with a human-reviewed question bank. Graded on the server, never in the browser.</p>
+      </div>
+      <div class="step">
+        <span class="idx">03</span>
+        <h3>Verify</h3>
+        <p>Pass to upgrade the claim: the level moves, and the evidence chain is attached — code, project, or assessment.</p>
+      </div>
+      <div class="step">
+        <span class="idx">04</span>
+        <h3>Share</h3>
+        <p>Publish a proof link that shows the verified level and its chain, without exposing your resume or identity.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="pilot">
+  <div class="wrap">
+    <div class="feature-row">
+      <div class="feature-copy">
+        <h2>Join the pilot</h2>
+        <p>Skill verification opens to a small group first. One email when it does — that is the only thing we store.</p>
+        <ul class="olist" style="margin-top:16px">
+          <li><strong>No payment.</strong> Nothing is for sale until a tier ships, and the waitlist is free.</li>
+          <li><strong>No resume exposure.</strong> Proof links carry claims, not documents.</li>
+          <li><strong>Delete any time.</strong> One reply removes your email permanently.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Verification waitlist</h3>
+        <p class="small" style="margin:8px 0 16px">Pilot planned for 2026. No newsletters, no sharing.</p>
+        <form method="post" action="{% url 'verification' %}">
+          {% csrf_token %}
+          <div class="field">
+            <label for="waitlistEmail">Email</label>
+            <input id="waitlistEmail" name="email" type="email" required maxlength="254" autocomplete="email" placeholder="you@example.com" value="{{ email|default:'' }}">
+          </div>
+          <div class="cta-row" style="margin-top:16px">
+            <button class="btn btn-primary" type="submit">Join the waitlist</button>
+          </div>
+          <p class="form-note" style="margin-top:12px">We store only your email, for this purpose. Delete it any time by replying to the confirmation or writing to the contact on the About page.</p>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap">
+    <div class="grid-2">
+      <div>
+        <h2>What it protects against</h2>
+        <p class="lead" style="margin-top:10px">A verified badge is only worth something if it is hard to fake and safe to share.</p>
+      </div>
+      <div class="xcheck" style="grid-template-columns:1fr 1fr;margin-top:0">
+        <div class="card">
+          <div class="card-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M12 2.5 L20 5.5 V11.5 C20 16.5 16.5 19.5 12 21.5 C7.5 19.5 4 16.5 4 11.5 V5.5 Z"/><line x1="12" y1="8.2" x2="12" y2="13"/><line x1="12" y1="16.4" x2="12" y2="16.5"/></svg>
+          </div>
+          <h4>Cheating</h4>
+          <p>Versioned question banks, human review, retake cooldowns, and server-side grading — answers never reach the browser early.</p>
+        </div>
+        <div class="card">
+          <div class="card-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M2.5 12 C5 7.5 8.5 5.5 12 5.5 C15.5 5.5 19 7.5 21.5 12 C19 16.5 15.5 18.5 12 18.5 C8.5 18.5 5 16.5 2.5 12 Z"/><circle cx="12" cy="12" r="3"/><line x1="4" y1="20" x2="20" y2="4"/></svg>
+          </div>
+          <h4>Over-sharing</h4>
+          <p>Selective disclosure: a proof link shows levels and evidence types, never the resume, contact details, or your name until you allow it.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{% static 'web/home-art.js' %}?v=1"></script>
+{% endblock %}
+

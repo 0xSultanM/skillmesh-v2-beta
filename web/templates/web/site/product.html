@@ -1,0 +1,276 @@
+{% extends "web/site/base.html" %}
+
+{% block title %}How it works — SkillMesh AI{% endblock %}
+{% block description %}The SkillMesh AI pipeline: multi-source assessment, an explainable five-factor score, GitHub cross-checks, and a prerequisite-ordered learning roadmap.{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div class="wrap">
+    <h1>How SkillMesh works</h1>
+    <p class="lead" style="margin-top:16px">Six deterministic stages, no black boxes: your resume, the job posting, and public code become one explainable fit score and a learning plan.</p>
+  </div>
+</div>
+
+<section class="section no-rule" style="padding-top:28px">
+  <div class="wrap">
+    <div class="grid-2" style="align-items:start">
+      <div class="pipe">
+      <div class="pipe-item">
+        <div class="pipe-node">01</div>
+        <div class="pipe-body">
+          <h3>Upload</h3>
+          <p>Resume (PDF, DOCX, TXT), a job URL, pasted text, or a screenshot. Screenshots are read in your browser — the image is never uploaded.</p>
+        </div>
+      </div>
+      <div class="pipe-item">
+        <div class="pipe-node">02</div>
+        <div class="pipe-body">
+          <h3>Extract</h3>
+          <p>Skills, years, seniority, education, and domains are normalized against a taxonomy of 83 skills with aliases and prerequisites — "k8s" becomes Kubernetes, "React.js" becomes React.</p>
+        </div>
+      </div>
+      <div class="pipe-item">
+        <div class="pipe-node">03</div>
+        <div class="pipe-body">
+          <h3>Analyze code</h3>
+          <p>An optional GitHub username adds evidence: languages by bytes, dependency manifests, and tooling files from public repositories, scored 0–100 by volume, recency, and stars.</p>
+        </div>
+      </div>
+      <div class="pipe-item">
+        <div class="pipe-node">04</div>
+        <div class="pipe-body">
+          <h3>Score</h3>
+          <p>A deterministic, weighted formula produces the fit score. Caps stop the number from looking better than the evidence supports.</p>
+        </div>
+      </div>
+      <div class="pipe-item">
+        <div class="pipe-node">05</div>
+        <div class="pipe-body">
+          <h3>Plan</h3>
+          <p>Missing skills are ordered by prerequisites, time-boxed, and paired with one portfolio project and curated free resources.</p>
+        </div>
+      </div>
+      <div class="pipe-item">
+        <div class="pipe-node">06</div>
+        <div class="pipe-body">
+          <h3>Track</h3>
+          <p>Export to TutMesh, keep streaks and study time in your browser, and re-analyze — the score moves only when the evidence does.</p>
+        </div>
+      </div>
+      </div><!-- /.pipe -->
+      <div class="card" style="position:sticky;top:88px">
+        <h4>What you walk away with</h4>
+        <ul class="olist" style="margin-top:10px">
+          <li><strong>A fit score</strong> with the full five-factor breakdown</li>
+          <li><strong>An evidence ledger</strong> — every skill marked verified, claimed, or a gap</li>
+          <li><strong>A time-boxed plan</strong> in prerequisite order, with one portfolio project per skill</li>
+          <li><strong>A tracker</strong> for streaks, study time, and re-analysis</li>
+        </ul>
+        <div class="cta-row" style="margin-top:18px">
+          <a class="btn btn-primary btn-sm" href="{% url 'index' %}">Run it on my resume</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="scoring">
+  <div class="wrap">
+    <h2>The score is a published formula</h2>
+    <p class="lead" style="margin-top:10px">Five weighted components, added and capped. The same evidence always produces the same number.</p>
+
+    <div class="grid-2" style="margin-top:28px;align-items:start">
+      <div>
+        <div class="weightbar" aria-hidden="true">
+          <span class="seg-1"></span><span class="seg-2"></span><span class="seg-3"></span><span class="seg-4"></span><span class="seg-5"></span>
+        </div>
+        <div class="legend">
+          <span><i style="opacity:1"></i>Required skills · 0.55</span>
+          <span><i style="opacity:.72"></i>Preferred · 0.15</span>
+          <span><i style="opacity:.5"></i>Experience · 0.15</span>
+          <span><i style="opacity:.32"></i>Domain · 0.10</span>
+          <span><i style="opacity:.18"></i>Education · 0.05</span>
+        </div>
+      </div>
+      <div class="card">
+        <h4>Caps that keep it honest</h4>
+        <p style="margin:8px 0 0">Fewer than 40% of required skills evidenced → the score cannot exceed <strong>55</strong>.<br>
+        Experience under half of the requirement → it cannot exceed <strong>65</strong>.</p>
+      </div>
+    </div>
+
+    <h3 style="margin-top:36px">Credit per skill</h3>
+    <div class="credit-grid">
+      <div class="credit"><div class="pct">1.00</div><div class="lbl">Applied in work or a project</div></div>
+      <div class="credit"><div class="pct">0.85</div><div class="lbl">Implied by a held skill (React → JavaScript)</div></div>
+      <div class="credit"><div class="pct">0.75</div><div class="lbl">Listed only, without evidence</div></div>
+      <div class="credit"><div class="pct">0.45</div><div class="lbl">Related skill (MySQL for PostgreSQL)</div></div>
+    </div>
+
+    <h3 style="margin-top:36px">Level calibration by seniority</h3>
+    <div class="ruler" aria-hidden="true">
+      <div class="ruler-track"></div>
+      <div class="ruler-tick" style="left:35%"><i></i><div class="t">Intern</div><div class="v">35</div></div>
+      <div class="ruler-tick" style="left:45%"><i></i><div class="t">Junior</div><div class="v">45</div></div>
+      <div class="ruler-tick" style="left:60%"><i></i><div class="t">Mid</div><div class="v">60</div></div>
+      <div class="ruler-tick" style="left:75%"><i></i><div class="t">Senior</div><div class="v">75</div></div>
+      <div class="ruler-tick" style="left:85%"><i></i><div class="t">Lead</div><div class="v">85</div></div>
+    </div>
+    <p class="small" style="max-width:640px">Each role expects a level on its required skills; nice-to-haves expect ten points less. Your level comes from evidence, not seniority — the chart shows what the posting asks for.</p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap">
+    <h2>Claims meet public code</h2>
+    <p class="lead" style="margin-top:10px">With a GitHub username, every matching claim is sorted into one of three buckets.</p>
+    <div class="xcheck">
+      <div class="card">
+        <h4>Confirmed</h4>
+        <p>Resume and public code agree.</p>
+        <div class="chips"><span class="chip">Python</span><span class="chip">Docker</span></div>
+      </div>
+      <div class="card">
+        <h4>Resume only</h4>
+        <p>No public evidence yet — add a repo or a project line.</p>
+        <div class="chips"><span class="chip">Kubernetes</span><span class="chip">Redis</span></div>
+      </div>
+      <div class="card">
+        <h4>Code only</h4>
+        <p>Real work the resume forgot to mention.</p>
+        <div class="chips"><span class="chip">PostgreSQL</span><span class="chip">CI/CD</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap">
+    <h2>The roadmap follows prerequisites</h2>
+    <p class="lead" style="margin-top:10px">A topological sort puts foundations first, then the gaps that decide shortlisting, then the differentiators.</p>
+    <div class="phase-grid">
+      <div class="phase">
+        <div class="p-label">PHASE 1</div>
+        <h4>Foundations</h4>
+        <ul>
+          <li>JavaScript essentials · 30 h</li>
+          <li>HTTP and REST basics · 12 h</li>
+          <li>Git workflow · 8 h</li>
+        </ul>
+      </div>
+      <div class="phase">
+        <div class="p-label">PHASE 2</div>
+        <h4>Required gaps</h4>
+        <ul>
+          <li>SQL for backend roles · 20 h</li>
+          <li>Docker fundamentals · 10 h</li>
+          <li>Build a small API with tests · portfolio</li>
+        </ul>
+      </div>
+      <div class="phase">
+        <div class="p-label">PHASE 3</div>
+        <h4>Stand out</h4>
+        <ul>
+          <li>Kubernetes basics · 25 h</li>
+          <li>Observability · 12 h</li>
+          <li>Write a public case study · portfolio</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap">
+    <h2>Privacy is where the data lives</h2>
+    <p class="lead" style="margin-top:10px">Not a policy you have to trust — an architecture you can see.</p>
+    <div class="vault" style="margin-top:22px">
+      <div class="vault-side">
+        <h4>Your browser</h4>
+        <ul>
+          <li>Resume while you work — held in memory</li>
+          <li>History and roadmap progress — localStorage</li>
+          <li>Screenshot text — OCR runs locally</li>
+          <li>Notes and study time — localStorage</li>
+        </ul>
+      </div>
+      <div class="vault-side">
+        <h4>SkillMesh server</h4>
+        <ul>
+          <li>Skill taxonomy — public data</li>
+          <li>Curated resources — public data</li>
+          <li>Documentation — public data</li>
+          <li>De-identified extraction cache — hashes only</li>
+        </ul>
+      </div>
+      <div class="vault-note">YOUR DOCUMENTS NEVER CROSS THIS LINE</div>
+    </div>
+    <p class="small" style="margin-top:12px">Personal data is redacted before any text reaches an external model, and the extraction cache can be disabled entirely with one environment flag.</p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap">
+    <h2>Questions</h2>
+    <div class="faq" style="margin-top:10px">
+      <details>
+        <summary>Is the score AI-generated?</summary>
+        <div class="a">No. Extraction may use a model, but the score itself is computed by the published formula above. The same evidence always produces the same number.</div>
+      </details>
+      <details>
+        <summary>Do I need an account?</summary>
+        <div class="a">No. Analysis, roadmap, PDF export, and TutMesh all work without one. Accounts arrive with the optional verification layer.</div>
+      </details>
+      <details>
+        <summary>What does it cost?</summary>
+        <div class="a">The analysis is free. Paid tiers are planned and clearly marked on the <a href="{% url 'pricing' %}">pricing page</a> — nothing is purchasable yet.</div>
+      </details>
+      <details>
+        <summary>How accurate is it?</summary>
+        <div class="a">It reports evidence coverage and fit, not a hiring decision. It is designed to be audited: every component and every skill row shows its inputs.</div>
+      </details>
+      <details>
+        <summary>Does it work without API keys?</summary>
+        <div class="a">Yes. The full pipeline runs on deterministic extraction and keyless resource discovery; an AI key improves extraction quality but is not required.</div>
+      </details>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap">
+    <div class="cta-band">
+      <div class="cta-copy">
+        <h2>Put the formula to work on your resume</h2>
+        <p>One posting, one resume, one honest number — and the plan behind it.</p>
+        <div class="cta-row"><a class="btn btn-primary" href="{% url 'index' %}">Analyze my fit</a></div>
+      </div>
+      <div class="cta-art" aria-hidden="true">
+        <svg viewBox="0 0 460 210" role="presentation">
+          <rect class="cta-card" x="8" y="34" width="168" height="132" rx="12"/>
+          <rect class="cta-line" x="26" y="52" width="92" height="9" rx="4"/>
+          <rect class="cta-line-soft" x="26" y="74" width="132" height="6" rx="3"/>
+          <rect class="cta-line-soft" x="26" y="88" width="118" height="6" rx="3"/>
+          <rect class="cta-line-soft" x="26" y="102" width="96" height="6" rx="3"/>
+          <rect x="26" y="128" width="44" height="18" rx="3" fill="none" stroke="var(--bad)" stroke-width="1.2"/>
+          <text x="33" y="141" font-family="IBM Plex Mono, monospace" font-size="9" fill="var(--bad)">GAP</text>
+          <path class="cta-thread" d="M176,100 C218,100 232,100 282,100"/>
+          <polygon points="229,94 235,100 229,106 223,100" fill="var(--teal)"/>
+          <rect class="cta-card" x="282" y="24" width="170" height="152" rx="12"/>
+          <rect class="cta-line" x="300" y="42" width="76" height="9" rx="4"/>
+          <rect x="300" y="68" width="11" height="11" rx="2" fill="var(--mint)" stroke="var(--teal)"/>
+          <path class="cta-check" d="M302.5,73.5 L305,76 L309.5,70.5"/>
+          <rect class="cta-line-soft" x="320" y="70" width="104" height="6" rx="3"/>
+          <rect x="300" y="94" width="11" height="11" rx="2" fill="var(--mint)" stroke="var(--teal)"/>
+          <path class="cta-check" d="M302.5,99.5 L305,102 L309.5,96.5"/>
+          <rect class="cta-line-soft" x="320" y="96" width="90" height="6" rx="3"/>
+          <rect x="300" y="120" width="11" height="11" rx="2" fill="none" stroke="var(--muted)" stroke-dasharray="3 2"/>
+          <rect class="cta-line-soft" x="320" y="122" width="78" height="6" rx="3"/>
+          <rect class="cta-chip" x="366" y="6" width="86" height="26" rx="8"/>
+          <text class="cta-chip-text" x="378" y="23" font-size="12">68 /100</text>
+        </svg>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
