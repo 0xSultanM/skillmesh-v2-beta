@@ -125,3 +125,40 @@ class PassportTests(TestCase):
         self.assertIn(f"/p/{pid}/og.png", page)
         self.post(f"/api/passport/{pid}/revoke/", {"token": TOKEN})
         self.assertEqual(self.c.get(f"/p/{pid}/og.png").status_code, 404)
+
+    def test_goal_proof_publishes_and_clamps(self):
+        r = self.create(progress={
+            "target_role": "Senior Backend Engineer",
+            "hours_done": 34,
+            "hours_total": 120,
+            "streak_days": 12,
+            "milestones": [{"label": "SQL fundamentals", "done": True}, {"label": "Portfolio API", "done": False}],
+        })
+        self.assertEqual(r.status_code, 200)
+        data = r.json()
+        self.assertEqual(data["progress"]["target_role"], "Senior Backend Engineer")
+        page = self.c.get(data["url"]).content.decode()
+        for needle in ("Currently training for Senior Backend Engineer", "IN PROGRESS", "34 of 120 roadmap hours", "12-day streak"):
+            self.assertIn(needle, page)
+
+    def test_goal_proof_clamps_bad_input_and_clears(self):
+        r = self.create(progress={"target_role": "X" * 300, "hours_done": 999999, "hours_total": 10,
+                                  "streak_days": -5,
+                                  "milestones": [{"label": f"m{i}", "done": i % 2 == 0} for i in range(20)]})
+        prog = r.json()["progress"]
+        self.assertLessEqual(len(prog["target_role"]), 120)
+        self.assertEqual(prog["hours_done"], 10)       # clamped to total
+        self.assertEqual(prog["streak_days"], 0)       # negative -> 0
+        self.assertEqual(len(prog["milestones"]), 12)  # truncated
+        # clearing removes the panel
+        cleared = self.create(progress={}).json()
+        self.assertEqual(cleared["progress"], {})
+        self.assertNotIn("Currently training for", self.c.get(cleared["url"]).content.decode())
+
+    def test_screening_never_exposes_progress(self):
+        self.create(progress={"target_role": "Secret Goal", "hours_total": 10})
+        self.post("/api/passport/discoverable/", {"token": TOKEN, "discoverable": True})
+        entry = self.c.get("/api/screening/").json()["entries"][0]
+        self.assertNotIn("progress", entry)
+        page = self.c.get("/screening/").content.decode()
+        self.assertNotIn("Secret Goal", page)

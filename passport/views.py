@@ -41,12 +41,48 @@ def _ensure_screening_id(passport: Passport) -> None:
         passport.save(update_fields=["screening_id"])
 
 
+def _clean_progress(raw) -> dict:
+    """Validate the published progress snapshot. Empty means 'not published'."""
+    if not isinstance(raw, dict):
+        return {}
+    target = str(raw.get("target_role") or "").strip()[:120]
+    def _num(key, hi):
+        try:
+            return max(0, min(hi, int(raw.get(key) or 0)))
+        except (TypeError, ValueError):
+            return 0
+    hours_done = _num("hours_done", 10000)
+    hours_total = _num("hours_total", 10000)
+    hours_done = min(hours_done, hours_total or hours_done)
+    streak = _num("streak_days", 3650)
+    milestones = []
+    for m in (raw.get("milestones") or [])[:12]:
+        if isinstance(m, dict):
+            label = str(m.get("label") or "").strip()[:120]
+            done = bool(m.get("done"))
+        else:
+            label = str(m or "").strip()[:120]
+            done = False
+        if label:
+            milestones.append({"label": label, "done": done})
+    if not target and not hours_total and not milestones:
+        return {}
+    return {
+        "target_role": target,
+        "hours_done": hours_done,
+        "hours_total": hours_total,
+        "streak_days": streak,
+        "milestones": milestones,
+    }
+
+
 def _payload(passport: Passport) -> dict:
     return {
         "public_id": passport.public_id,
         "display_name": passport.display_name,
         "headline": passport.headline,
         "skills": passport.skills,
+        "progress": passport.progress or {},
         "discoverable": passport.discoverable,
         "updated_at": passport.updated_at.isoformat(),
         "url": f"/p/{passport.public_id}/",
@@ -84,6 +120,7 @@ def create_or_update(request):
 
     display_name = str(data.get("display_name") or "")[:80].strip()
     headline = str(data.get("headline") or "")[:120].strip()
+    progress = _clean_progress(data.get("progress"))
 
     passport, _ = Passport.objects.update_or_create(
         owner_hash=owner_hash,
@@ -91,6 +128,7 @@ def create_or_update(request):
             "display_name": display_name,
             "headline": headline,
             "skills": skills,
+            "progress": progress,
             "revoked": False,
         },
     )

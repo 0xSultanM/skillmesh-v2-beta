@@ -17,9 +17,36 @@
     return t;
   }
 
+  function progressFromForm() {
+    if (!$("#ppPublishProgress").checked) return {};
+    const milestones = $("#ppMilestones").value.split("\n").map(line => line.trim()).filter(Boolean).map(line => {
+      const done = /^\[x\]\s*/i.test(line);
+      return { label: line.replace(/^\[x\]\s*/i, "").replace(/^\[ \]\s*/, "").trim(), done };
+    }).filter(m => m.label).slice(0, 12);
+    return {
+      target_role: $("#ppTargetRole").value.trim(),
+      hours_done: Number($("#ppHoursDone").value) || 0,
+      hours_total: Number($("#ppHoursTotal").value) || 0,
+      streak_days: Number($("#ppStreak").value) || 0,
+      milestones,
+    };
+  }
+
+  function fillProgress(progress) {
+    const p = progress || {};
+    const published = !!(p.target_role || p.hours_total || (p.milestones && p.milestones.length));
+    $("#ppPublishProgress").checked = published;
+    $("#ppTargetRole").value = p.target_role || "";
+    $("#ppHoursDone").value = p.hours_done || "";
+    $("#ppHoursTotal").value = p.hours_total || "";
+    $("#ppStreak").value = p.streak_days || "";
+    $("#ppMilestones").value = (p.milestones || []).map(m => `${m.done ? "[x]" : "[ ]"} ${m.label}`).join("\n");
+  }
+
   function showPassport(p) {
     current = p;
     $("#ppDiscoverable").checked = !!p.discoverable;
+    fillProgress(p.progress);
     $("#ppUrl").textContent = new URL(p.url, window.location.origin).href;
     $("#ppOpen").href = p.url;
     $("#passportResult").hidden = false;
@@ -54,6 +81,7 @@
           token: token(),
           display_name: $("#ppName").value.trim(),
           headline: $("#ppHeadline").value.trim(),
+          progress: progressFromForm(),
         },
       });
       showPassport(res);

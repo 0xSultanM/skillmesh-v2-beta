@@ -24,6 +24,7 @@ class Passport(models.Model):
     display_name = models.CharField(max_length=80, blank=True)
     headline = models.CharField(max_length=120, blank=True)
     skills = models.JSONField(default=list)  # [{slug, name, level, verified_at}]
+    progress = models.JSONField(default=dict, blank=True)  # goal proof snapshot (opt-in)
     revoked = models.BooleanField(default=False)
     # Blind screening: opt-in only, and the board never receives the name.
     discoverable = models.BooleanField(default=False)

@@ -81,6 +81,32 @@
       </div>
     </div>
 
+    {% if passport.progress.target_role or passport.progress.hours_total or passport.progress.milestones %}
+    <div class="card progress-card" style="margin-top:24px">
+      <span class="stamp stamp-planned">IN PROGRESS · NOT VERIFIED EVIDENCE</span>
+      {% if passport.progress.target_role %}
+      <h3 style="margin:14px 0 6px">Currently training for {{ passport.progress.target_role }}</h3>
+      {% endif %}
+      {% if passport.progress.hours_total %}
+      <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100"
+           aria-valuenow="{% widthratio passport.progress.hours_done passport.progress.hours_total 100 %}">
+        <div class="progress-fill" style="width: {% widthratio passport.progress.hours_done passport.progress.hours_total 100 %}%"></div>
+      </div>
+      <p class="micro">{{ passport.progress.hours_done }} of {{ passport.progress.hours_total }} roadmap hours{% if passport.progress.streak_days %} · {{ passport.progress.streak_days }}-day streak{% endif %}</p>
+      {% elif passport.progress.streak_days %}
+      <p class="micro" style="margin-top:12px">{{ passport.progress.streak_days }}-day study streak</p>
+      {% endif %}
+      {% if passport.progress.milestones %}
+      <div class="chips" style="margin-top:12px">
+        {% for m in passport.progress.milestones %}
+        <span class="chip{% if m.done %} chip-done{% endif %}">{% if m.done %}✓ {% endif %}{{ m.label }}</span>
+        {% endfor %}
+      </div>
+      {% endif %}
+      <p class="small" style="margin-top:12px">Progress is a self-reported snapshot from the owner's tracker; only the rows above are verified.</p>
+    </div>
+    {% endif %}
+
     <div class="grid-2" style="margin-top:32px">
       <div class="card">
         <h4>What this page proves</h4>

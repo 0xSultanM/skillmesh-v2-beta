@@ -27,6 +27,29 @@
             <label for="ppHeadline">Headline (optional)</label>
             <input id="ppHeadline" name="headline" maxlength="120" placeholder="e.g. Backend engineer, learning in public">
           </div>
+          <label class="toggle-row">
+            <input type="checkbox" id="ppPublishProgress">
+            <span><b>Publish my progress</b><br><small>Target role, roadmap hours and milestones — clearly marked as in progress, not verified.</small></span>
+          </label>
+          <div id="ppProgressFields" style="margin-top:12px">
+            <div class="field" style="margin-bottom:12px">
+              <label for="ppTargetRole">Target role</label>
+              <input id="ppTargetRole" maxlength="120" placeholder="e.g. Senior Backend Engineer">
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px">
+              <div class="field"><label for="ppHoursDone">Roadmap hours done</label><input id="ppHoursDone" type="number" min="0" max="10000"></div>
+              <div class="field"><label for="ppHoursTotal">Roadmap hours total</label><input id="ppHoursTotal" type="number" min="0" max="10000"></div>
+            </div>
+            <div class="field" style="margin-bottom:12px">
+              <label for="ppStreak">Study streak (days)</label>
+              <input id="ppStreak" type="number" min="0" max="3650">
+            </div>
+            <div class="field">
+              <label for="ppMilestones">Milestones — one per line, prefix done ones with [x]</label>
+              <textarea id="ppMilestones" rows="4" placeholder="[x] Finish SQL fundamentals&#10;[ ] Ship a portfolio API"></textarea>
+            </div>
+          </div>
+
           <div class="cta-row" style="margin-top:0">
             <button class="btn btn-primary" type="submit" id="ppSubmit">Create my proof link</button>
             <a class="btn btn-secondary" href="{% url 'quiz' slug='python' %}">Pass another assessment</a>
