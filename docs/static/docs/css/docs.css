@@ -23,7 +23,8 @@
     --sm-radius-sm: 8px;
     --sm-radius-pill: 9999px;
     --sm-shadow: 0 4px 24px rgba(13,43,46,0.08);
-    --sm-font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --sm-font: 'Public Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --sm-display: 'Bricolage Grotesque', 'Trebuchet MS', sans-serif;
     --sm-nav-height: 64px;
     --sm-toc-width: 200px;
     --sm-success: #0d7377;
@@ -662,4 +663,19 @@ a:hover { text-decoration: underline; }
     .docs-hero { padding: calc(var(--sm-nav-height) + 32px) 16px 40px; }
     .docs-main { padding: 24px 16px; }
     .docs-section { padding: 20px; }
+}
+
+
+/* --- SkillMesh brand pass (Phase C) --- */
+h1, h2, h3, h4 { font-family: var(--sm-display); letter-spacing: -0.01em; }
+
+/* --- SkillMesh mobile fixes (audit 2026-12-27) --- */
+@media (max-width: 600px) {
+  .docs-nav-inner { padding: 0 16px; gap: 10px; }
+  .docs-search-box { display: none; }
+}
+@media (max-width: 768px) {
+  .docs-content-area, .docs-section, .docs-section-group { min-width: 0; max-width: 100%; }
+  .docs-section table { display: block; overflow-x: auto; }
+  .docs-section pre { overflow-x: auto; max-width: 100%; }
 }

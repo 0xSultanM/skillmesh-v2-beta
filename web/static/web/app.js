@@ -565,7 +565,7 @@
           )),
         ),
         h("div", { class: "roadmap-actions" },
-          h("button", { class: "btn primary large", id: "openRoadmapBtn", text: "Open learning roadmap →" }),
+          h("button", { class: "btn primary large", id: "openRoadmapBtn", text: "Open learning roadmap" }),
           h("div", { class: "roadmap-actions-right" },
             h("button", { class: "btn", id: "saveHistoryBtn", text: "Save to history" }),
             h("button", { class: "btn", id: "exportPdfBtn", text: "Export PDF" }),

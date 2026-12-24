@@ -72,27 +72,50 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "web.context_processors.deployment",
             ],
         },
     },
 ]
 
+# --- Production transport security -----------------------------------------
+# Vercel terminates TLS and forwards the protocol header.
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+
+if not DEBUG:
+    # Secure cookies in production; redirect/HSTS are opt-in via env so a
+    # misconfigured domain cannot be locked in accidentally.
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_SSL_REDIRECT = env_bool("DJANGO_SECURE_SSL_REDIRECT", False)
+    SECURE_HSTS_SECONDS = int(os.getenv("DJANGO_HSTS_SECONDS", "0"))
+
+
 WSGI_APPLICATION = "skillmesh.wsgi.application"
 
-# --- Database: PostgreSQL via DATABASE_URL env var -------------------------
-# Set DATABASE_URL in Vercel environment variables:
-#   postgresql://USER:PASSWORD@HOST:PORT/DBNAME
-# Free options: Supabase, Neon, Railway, Aiven
+# --- Database ---------------------------------------------------------------
+# Production (Vercel): PostgreSQL via DATABASE_URL env var (Neon/Supabase).
+# Local dev: no DATABASE_URL -> project SQLite file, so the app runs anywhere.
+# Postgres-only options are applied to the Postgres branch only.
 
-DATABASES = {
-    "default": dj_database_url.config(
-        default=os.getenv("DATABASE_URL", ""),
-        conn_max_age=0,
-        ssl_require=not DEBUG,
-    )
-}
-DATABASES["default"]["DISABLE_SERVER_SIDE_CURSORS"] = True
-DATABASES["default"].setdefault("OPTIONS", {})["options"] = "-c statement_timeout=30000"
+if os.getenv("DATABASE_URL"):
+    DATABASES = {
+        "default": dj_database_url.config(
+            default=os.environ["DATABASE_URL"],
+            conn_max_age=0,
+            ssl_require=not DEBUG,
+        )
+    }
+    DATABASES["default"]["DISABLE_SERVER_SIDE_CURSORS"] = True
+    DATABASES["default"].setdefault("OPTIONS", {})["options"] = "-c statement_timeout=30000"
+else:
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.sqlite3",
+            "NAME": os.getenv("SQLITE_PATH", str(BASE_DIR / "db.sqlite3")),
+            "OPTIONS": {"timeout": 20},
+        }
+    }
 
 
 
