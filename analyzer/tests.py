@@ -875,3 +875,11 @@ class QuickWinTests(SimpleTestCase):
         self.assertEqual(len(transfers), 1, wins)
         self.assertIn("PostgreSQL", transfers[0])
         self.assertIn("SQL", transfers[0])
+
+
+class HealthTests(TestCase):
+    def test_health_reports_database(self):
+        res = self.client.get("/api/health/")
+        self.assertEqual(res.status_code, 200)
+        self.assertIn("database", res.json())
+        self.assertTrue(res.json()["database"])

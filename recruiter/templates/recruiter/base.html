@@ -8,10 +8,11 @@
   <meta name="color-scheme" content="light">
   <script src="{% static 'web/theme.js' %}"></script>
   <link rel="stylesheet" href="{% static 'web/fonts/fonts.css' %}">
-  <link rel="stylesheet" href="{% static 'web/site.css' %}?v=3">
-  <link rel="stylesheet" href="{% static 'recruiter/recruiter.css' %}?v=2">
+  <link rel="stylesheet" href="{% static 'web/site.css' %}?v=5">
+  <link rel="stylesheet" href="{% static 'recruiter/recruiter.css' %}?v=4">
 </head>
 <body class="rec-body">
+  <a class="skip-link" href="#mainContent">Skip to content</a>
   <header class="rec-head">
     <div class="wrap rec-head-in">
       <a class="wordmark" href="{% if request.user.is_authenticated %}{% url 'recruiter-dashboard' %}{% else %}{% url 'home' %}{% endif %}">SkillMesh<span class="ai">AI</span></a>
@@ -32,7 +33,7 @@
     </div>
   </header>
 
-  <main class="wrap rec-main">
+  <main class="wrap rec-main" id="mainContent">
     {% if messages %}
     <div class="rec-messages">
       {% for message in messages %}

@@ -29,6 +29,6 @@ jobs:
           code=$(curl -sS --max-time 45 -o /dev/null -w "%{http_code}" https://skillmesh-v1.vercel.app/docs/ || true)
           echo "v1 /docs/ responded: ${code}"
 
-      - name: Health check
+      - name: Health check (queries the database)
         run: |
           curl -sS --max-time 30 https://skillmesh-v2-beta.vercel.app/api/health/ || true

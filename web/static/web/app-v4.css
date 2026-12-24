@@ -644,3 +644,7 @@ h1, h2, h3, h4 { letter-spacing: -.02em; line-height: 1.2; }
   .tm-week-target b { font-size: 1.15rem; }
   .tm-week-step-meta { font-size: .66rem; }
 }
+
+/* Skip link: keyboard users reach the content without tabbing through chrome. */
+.skip-link { position: absolute; left: 12px; top: -64px; z-index: 1000; background: var(--surface); color: var(--text); padding: 10px 14px; border: 1px solid var(--primary); border-radius: 8px; text-decoration: none; font-weight: 600; }
+.skip-link:focus { top: 12px; }

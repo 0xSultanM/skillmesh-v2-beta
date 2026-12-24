@@ -28,6 +28,11 @@ class PrivacyHeadersMiddleware:
         if request.path.startswith("/api/"):
             response["Cache-Control"] = "no-store, max-age=0"
             response["Pragma"] = "no-cache"
+        if request.path.startswith(("/recruiter/", "/passport/")):
+            response["Cache-Control"] = "private, no-store, max-age=0"
+            response["Pragma"] = "no-cache"
+        if request.path.startswith(("/recruiter/", "/passport/", "/p/", "/screening/")):
+            response["X-Robots-Tag"] = "noindex, nofollow"
         if not request.path.startswith("/admin/"):
             response.setdefault("Content-Security-Policy", CSP)
         response.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")

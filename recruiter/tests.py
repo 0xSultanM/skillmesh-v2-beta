@@ -199,3 +199,36 @@ class TrustLoopTests(TestCase):
         public = self.client.get(reverse("screening"))
         self.assertContains(public, "Python")
         self.assertNotContains(public, "Hidden Candidate")
+
+
+class HardeningTests(TestCase):
+    def setUp(self):
+        cache.clear()
+        User = get_user_model()
+        self.user = User.objects.create_user("recruiter", password="pw-test-123")
+        RecruiterProfile.objects.create(user=self.user, company="Acme Talent")
+
+    def test_method_page_is_public(self):
+        res = self.client.get("/method/")
+        self.assertEqual(res.status_code, 200)
+        self.assertContains(res, "How the fit score works")
+
+    def test_recruiter_pages_are_private_and_noindex(self):
+        self.client.force_login(self.user)
+        res = self.client.get(reverse("recruiter-dashboard"))
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res["X-Robots-Tag"], "noindex, nofollow")
+        self.assertIn("private", res["Cache-Control"])
+        self.assertIn("no-store", res["Cache-Control"])
+
+    def test_public_proof_pages_are_noindex(self):
+        make_passport()
+        res = self.client.get("/screening/")
+        self.assertEqual(res["X-Robots-Tag"], "noindex, nofollow")
+
+    def test_missing_screening_id_is_backfilled(self):
+        p = make_passport(public_id="pub-noid", owner_hash=_token_hash("another-token-123456"),
+                          screening_id=None)
+        self.client.get(reverse("screening"))
+        p.refresh_from_db()
+        self.assertTrue(p.screening_id)

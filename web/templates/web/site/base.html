@@ -10,10 +10,11 @@
   <meta name="color-scheme" content="light dark">
   <script src="{% static 'web/theme.js' %}"></script>
   <link rel="stylesheet" href="{% static 'web/fonts/fonts.css' %}">
-  <link rel="stylesheet" href="{% static 'web/site.css' %}?v=3">
+  <link rel="stylesheet" href="{% static 'web/site.css' %}?v=5">
   {% block extra_head %}{% endblock %}
 </head>
 <body>
+  <a class="skip-link" href="#mainContent">Skip to content</a>
   <header class="site-head">
     <div class="wrap">
       <a class="wordmark" href="{% url 'home' %}">SkillMesh<span class="ai">AI</span></a>
@@ -32,7 +33,7 @@
     </div>
   </header>
 
-  <main>
+  <main id="mainContent">
     {% if messages %}
       <div class="wrap" style="padding-top:24px">
         {% for message in messages %}

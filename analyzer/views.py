@@ -133,10 +133,19 @@ def _json_body(request) -> dict:
 @require_GET
 
 def health(request):
+    from django.db import connection
+
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT 1")
+        database = True
+    except Exception:
+        database = False
 
     return JsonResponse({
 
         "ok": True,
+        "database": database,
 
         "llm": llm_configured(),
 
