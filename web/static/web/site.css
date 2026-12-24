@@ -1028,3 +1028,8 @@ p { margin: 0 0 14px; }
 .toggle-row input { margin-top: 4px; accent-color: var(--teal); }
 .toggle-row b { font-size: 14.5px; }
 .toggle-row small { color: var(--text-2); }
+
+/* proof page header art */
+.proof-head { display: grid; grid-template-columns: 1fr 360px; gap: 48px; align-items: center; }
+.proof-art svg { width: 100%; height: auto; }
+@media (max-width: 880px) { .proof-head { grid-template-columns: 1fr; gap: 24px; } .proof-art { max-width: 320px; } }

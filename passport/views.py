@@ -1,6 +1,6 @@
 import hashlib
 
-from django.http import JsonResponse
+from django.http import HttpResponse, JsonResponse
 from django.shortcuts import render
 from django.views.decorators.http import require_GET, require_POST
 
@@ -212,6 +212,87 @@ def screening_api(request):
     skill = str(request.GET.get("skill") or "").strip()[:60] or None
     entries = _screening_rows(skill)
     return JsonResponse({"entries": entries, "count": len(entries)})
+
+def _font(size: int, bold: bool = False):
+    """A usable font on Windows dev and Linux serverless alike."""
+    from PIL import ImageFont
+    candidates = []
+    if bold:
+        candidates += [
+            "C:/Windows/Fonts/segoeuib.ttf",
+            "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+            "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
+        ]
+    candidates += [
+        "C:/Windows/Fonts/segoeui.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+        "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
+    ]
+    for path in candidates:
+        try:
+            return ImageFont.truetype(path, size)
+        except OSError:
+            continue
+    try:
+        return ImageFont.load_default(size=size)
+    except TypeError:  # Pillow < 10.1
+        return ImageFont.load_default()
+
+
+def passport_og(request, public_id: str):
+    """A 1200x630 share card so proof links preview well when posted."""
+    from io import BytesIO
+
+    from PIL import Image, ImageDraw
+
+    passport = Passport.objects.filter(public_id=public_id, revoked=False).first()
+    if not passport:
+        return JsonResponse({"error": {"code": "not_found", "message": "This proof link is not available."}}, status=404)
+
+    paper, ink, teal, brass, brass_soft = "#f0f4f3", "#1a2e2e", "#0d7377", "#755614", "#f4ebdc"
+    muted, border, surface = "#57716f", "#d0ddd9", "#ffffff"
+
+    img = Image.new("RGB", (1200, 630), paper)
+    d = ImageDraw.Draw(img)
+    # brand
+    d.text((64, 48), "SkillMesh", font=_font(30, bold=True), fill=ink)
+    d.text((222, 56), "AI", font=_font(18), fill=muted)
+    # brass stamp, top right
+    stamp = "VERIFIED"
+    f_stamp = _font(20, bold=True)
+    tw = d.textlength(stamp, font=f_stamp)
+    d.rounded_rectangle([1200 - 64 - tw - 36, 44, 1200 - 64, 88], radius=6, outline=brass, width=2, fill=brass_soft)
+    d.text((1200 - 64 - tw - 18, 53), stamp, font=f_stamp, fill=brass)
+    # card
+    d.rounded_rectangle([64, 130, 1136, 520], radius=18, fill=surface, outline=border, width=2)
+    # identity
+    title = passport.display_name or "Verified skills"
+    head = passport.headline or "Skills verified by server-graded assessments"
+    d.text((104, 168), title[:38], font=_font(46, bold=True), fill=ink)
+    d.text((104, 232), head[:64], font=_font(22), fill=muted)
+    # chips (up to 4 skills)
+    x, y = 104, 300
+    for s in (passport.skills or [])[:4]:
+        label = f"{s.get('name', '')} · {s.get('level', 70)}+"
+        f = _font(20, bold=True)
+        w = d.textlength(label, font=f)
+        if x + w + 40 > 1096:
+            break
+        d.rounded_rectangle([x, y, x + w + 36, y + 42], radius=21, fill="#f5f8f7", outline=border, width=1)
+        d.text((x + 18, y + 9), label, font=f, fill=ink)
+        x += w + 52
+    # footer
+    d.text((104, 448), "Answers graded on the server · levels are floors", font=_font(18), fill=muted)
+    d.text((104, 480), "Each row passed a timed assessment (70%+)", font=_font(18), fill=muted)
+    d.text((64, 566), "skillmesh-v2-beta.vercel.app", font=_font(18), fill=muted)
+    d.text((1136 - d.textlength("Proof of skill", font=_font(18)), 566), "Proof of skill", font=_font(18), fill=teal)
+
+    buf = BytesIO()
+    img.save(buf, format="PNG", optimize=True)
+    response = HttpResponse(buf.getvalue(), content_type="image/png")
+    response["Cache-Control"] = "public, max-age=3600, stale-while-revalidate=86400"
+    return response
+
 
 def public_passport(request, public_id: str):
     passport = Passport.objects.filter(public_id=public_id, revoked=False).first()

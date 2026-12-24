@@ -2,6 +2,7 @@ import hashlib
 import io
 import json
 
+from django.core.cache import cache
 from django.core.management import call_command
 from django.test import Client, TestCase
 
@@ -24,6 +25,7 @@ class PassportTests(TestCase):
         call_command("seed_quiz", stdout=io.StringIO())
 
     def setUp(self):
+        cache.clear()  # rate-limit windows must not leak between tests
         self.c = Client()
         QuizAttempt.objects.create(skill=Skill.objects.get(slug="python"), token_hash=th(TOKEN),
                                    score=100, passed=True)
@@ -111,3 +113,15 @@ class PassportTests(TestCase):
         r = self.post("/api/passport/discoverable/", {"token": WRONG, "discoverable": True})
         self.assertEqual(r.status_code, 404)
         self.assertFalse(Passport.objects.get().discoverable)
+
+    def test_og_image_and_share_meta(self):
+        pid = self.create(display_name="Sultan M.").json()["public_id"]
+        og = self.c.get(f"/p/{pid}/og.png")
+        self.assertEqual(og.status_code, 200)
+        self.assertEqual(og["Content-Type"], "image/png")
+        self.assertGreater(len(og.content), 5000)
+        page = self.c.get(f"/p/{pid}/").content.decode()
+        self.assertIn("og:image", page)
+        self.assertIn(f"/p/{pid}/og.png", page)
+        self.post(f"/api/passport/{pid}/revoke/", {"token": TOKEN})
+        self.assertEqual(self.c.get(f"/p/{pid}/og.png").status_code, 404)

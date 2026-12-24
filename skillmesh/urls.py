@@ -14,6 +14,7 @@ urlpatterns = [
     path("api/screening/", passport_views.screening_api, name="screening-api"),
     path("screening/", passport_views.screening_page, name="screening"),
     path("p/<str:public_id>/", passport_views.public_passport, name="passport-public"),
+    path("p/<str:public_id>/og.png", passport_views.passport_og, name="passport-og"),
     path("auth/github/login/", github_auth.login, name="github-login"),
     path("auth/github/callback/", github_auth.callback, name="github-callback"),
     path("auth/github/logout/", github_auth.logout, name="github-logout"),
