@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SkillMesh AI — Brand Specimen (Phase A)</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+  /* ---- tokens ------------------------------------------------------ */
+  :root {
+    --ink: #0d2b2e;
+    --paper: #f0f4f3;
+    --surface: #ffffff;
+    --surface-2: #f5f8f7;
+    --teal: #0d7377;
+    --teal-ink: #0a5a5e;
+    --mint: #e0f0ec;
+    --sage: #7fb5a8;
+    --text: #1a2e2e;
+    --text-2: #4a6a68;
+    --muted: #57716f;
+    --border: #d0ddd9;
+    --border-2: #e0ebe8;
+    --brass: #755614;
+    --brass-soft: #f4ebdc;
+    --good: #0d7377;
+    --warn: #b45309;
+    --bad: #dc2626;
+
+    --font-display: "Bricolage Grotesque", "Trebuchet MS", sans-serif;
+    --font-body: "Public Sans", "Segoe UI", system-ui, sans-serif;
+    --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+
+    --r-sm: 8px; --r: 12px; --r-lg: 16px;
+    --shadow: 0 1px 3px rgba(13,43,46,.08), 0 4px 12px rgba(13,43,46,.04);
+    color-scheme: light;
+  }
+  :root[data-theme="dark"] {
+    --ink: #061212;
+    --paper: #0a1a1a;
+    --surface: #12292a;
+    --surface-2: #1a3334;
+    --teal: #14b8a6;
+    --teal-ink: #0d9488;
+    --mint: #0d3330;
+    --sage: #5eead4;
+    --text: #e0f0ec;
+    --text-2: #a0c0bc;
+    --muted: #7a9a98;
+    --border: #1e3d3e;
+    --border-2: #2a4a4b;
+    --brass: #d9b25f;
+    --brass-soft: #2e2513;
+    --good: #14b8a6;
+    --warn: #fbbf24;
+    --bad: #f87171;
+    --shadow: 0 1px 3px rgba(0,0,0,.3), 0 4px 12px rgba(0,0,0,.2);
+    color-scheme: dark;
+  }
+
+  /* ---- base -------------------------------------------------------- */
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body { background: var(--paper); color: var(--text); font: 16px/1.6 var(--font-body); }
+  a { color: var(--teal); text-decoration: none; }
+  a:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+
+  h1, h2, h3, h4 { font-family: var(--font-display); margin: 0; color: var(--text); }
+  h2 { font-size: 32px; line-height: 1.15; letter-spacing: -0.015em; font-weight: 700; }
+  h3 { font-size: 24px; line-height: 1.25; font-weight: 600; }
+  h4 { font-size: 19px; line-height: 1.3; font-weight: 600; }
+
+  .lead { font-size: 18px; line-height: 1.6; color: var(--text-2); max-width: 640px; }
+  .micro { font-size: 12.5px; line-height: 1.4; font-weight: 500; color: var(--text-2); }
+  .data { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+  /* ---- masthead ---------------------------------------------------- */
+  .site-head { border-bottom: 1px solid var(--border); background: var(--surface); }
+  .site-head .wrap { display: flex; align-items: center; height: 64px; gap: 32px; }
+  .wordmark { font-family: var(--font-display); font-weight: 700; font-size: 22px; letter-spacing: -0.02em; color: var(--text); }
+  .wordmark .ai { font-family: var(--font-mono); font-weight: 600; font-size: 13px; color: var(--muted); margin-left: 6px; }
+  .site-nav { display: flex; gap: 24px; margin-left: auto; }
+  .site-nav a { font: 500 14.5px var(--font-body); color: var(--text-2); }
+  .site-nav a:hover { color: var(--text); text-decoration: none; }
+  .head-cta { font: 600 14px var(--font-body); background: var(--teal); color: #fff; border-radius: var(--r-sm); padding: 9px 14px; margin-left: 8px; }
+  .head-cta:hover { background: var(--teal-ink); text-decoration: none; }
+  :root[data-theme="dark"] .head-cta { color: #0a1a1a; }
+  .toggle { font: 500 13px var(--font-body); color: var(--text-2); background: none; border: 1px solid var(--border); border-radius: 999px; padding: 6px 14px; cursor: pointer; }
+  .toggle:hover { background: var(--surface-2); }
+  @media (max-width: 880px) { .site-nav { display: none; } .head-cta { margin-left: auto; } }
+
+  /* ---- hero -------------------------------------------------------- */
+  .hero { padding: 96px 0 64px; }
+  .hero h1 { font-size: 56px; line-height: 1.04; letter-spacing: -0.03em; font-weight: 700; max-width: 760px; }
+  .hero .lead { margin-top: 20px; }
+  .cta-row { display: flex; gap: 12px; margin-top: 28px; }
+
+  .btn-primary, .btn-secondary {
+    display: inline-block; font: 600 15px var(--font-body); border-radius: var(--r);
+    padding: 12px 20px; min-height: 44px; cursor: pointer;
+  }
+  .btn-primary { background: var(--teal); color: #fff; border: 1px solid var(--teal); }
+  :root[data-theme="dark"] .btn-primary { color: #0a1a1a; }
+  .btn-primary:hover { background: var(--teal-ink); border-color: var(--teal-ink); text-decoration: none; }
+  .btn-secondary { background: transparent; color: var(--text); border: 1px solid var(--border); }
+  .btn-secondary:hover { background: var(--surface-2); text-decoration: none; }
+  :focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+
+  /* ---- the evidence ledger (signature device) ---------------------- */
+  .ledger {
+    margin-top: 56px; background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--r-lg); padding: 28px 28px 20px;
+  }
+  .ledger-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; }
+  .ledger-score { font-family: var(--font-mono); font-weight: 600; font-size: 96px; line-height: .95; letter-spacing: -0.04em; color: var(--text); }
+  .ledger-score .denom { font-size: 20px; font-weight: 500; color: var(--muted); letter-spacing: 0; margin-left: 6px; }
+  .ledger-meta { text-align: right; }
+  .ledger-meta .role { font: 600 15px var(--font-body); color: var(--text); }
+  .ledger-meta .sub { font-size: 14px; color: var(--text-2); margin-top: 2px; }
+  .sample-tag { display: inline-block; font: 500 11.5px var(--font-mono); color: var(--muted); border: 1px dashed var(--border); border-radius: 4px; padding: 2px 8px; margin-top: 8px; }
+
+  .ledger table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+  .ledger th { text-align: left; font: 500 12.5px var(--font-body); color: var(--muted); padding: 10px 0 8px; border-bottom: 1px solid var(--border); }
+  .ledger td { padding: 13px 0; border-bottom: 1px solid var(--border-2); vertical-align: middle; }
+  .claim { font: 600 15px var(--font-body); }
+  .proof { font-size: 14px; color: var(--text-2); }
+  .proof .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 7px; vertical-align: 1px; }
+  .dot-on { background: var(--teal); }
+  .dot-hollow { border: 1.5px solid var(--sage); }
+
+  .stamp {
+    display: inline-block; font: 500 12.5px/1 var(--font-mono); letter-spacing: .06em;
+    padding: 4px 9px; border: 1px solid var(--muted); border-radius: 3px; color: var(--text-2);
+    transform: rotate(-1.5deg); white-space: nowrap;
+  }
+  .stamp-verified { border-color: var(--brass); color: var(--brass); background: var(--brass-soft); }
+  .stamp-claimed { border-color: var(--muted); color: var(--text-2); }
+  .stamp-gap { border-color: var(--bad); color: var(--bad); }
+  .stamp-planned { border-color: var(--warn); color: var(--warn); }
+
+  .ledger-foot { display: flex; justify-content: space-between; align-items: baseline; margin-top: 18px; gap: 16px; flex-wrap: wrap; }
+  .next-step { font-size: 14.5px; color: var(--text-2); }
+  .next-step strong { color: var(--text); font-weight: 600; }
+  .next-link { font: 600 14.5px var(--font-body); color: var(--teal); text-decoration: underline; text-underline-offset: 3px; }
+
+  /* ---- sections ---------------------------------------------------- */
+  .section { padding: 72px 0; border-top: 1px solid var(--border-2); }
+  .section > .wrap > h2 { margin-bottom: 28px; }
+  .grid-2 { display: grid; grid-template-columns: 5fr 7fr; gap: 48px; align-items: start; }
+
+  .scale-row { display: grid; grid-template-columns: 180px 1fr; gap: 24px; align-items: baseline; padding: 14px 0; border-bottom: 1px solid var(--border-2); }
+  .scale-row:last-child { border-bottom: 0; }
+  .sample-display-hero { font-family: var(--font-display); font-weight: 700; font-size: 56px; line-height: 1.04; letter-spacing: -0.03em; }
+  .sample-display-xl { font-family: var(--font-mono); font-weight: 600; font-size: 72px; line-height: .95; letter-spacing: -0.04em; }
+  .sample-h1 { font-family: var(--font-display); font-weight: 700; font-size: 44px; line-height: 1.1; }
+  .sample-h2 { font-family: var(--font-display); font-weight: 700; font-size: 32px; line-height: 1.15; }
+  .sample-h3 { font-family: var(--font-display); font-weight: 600; font-size: 24px; }
+  .sample-body-lg { font-size: 18px; line-height: 1.6; }
+  .sample-body { font-size: 16px; line-height: 1.6; }
+  .sample-small { font-size: 14px; color: var(--text-2); }
+  .sample-micro { font-size: 12.5px; font-weight: 500; color: var(--text-2); }
+  .sample-data { font-family: var(--font-mono); font-weight: 500; font-size: 14px; font-variant-numeric: tabular-nums; }
+
+  .swatches { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .swatch { border: 1px solid var(--border); border-radius: var(--r); overflow: hidden; background: var(--surface); }
+  .swatch .chip { height: 64px; }
+  .swatch .info { padding: 10px 12px; }
+  .swatch .name { font: 600 13px var(--font-body); }
+  .swatch .hex { font: 500 12px var(--font-mono); color: var(--muted); }
+
+  .component-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 12px 0; }
+  .chip-skill { font: 500 13px var(--font-mono); background: var(--surface-2); border-radius: 999px; padding: 4px 12px; color: var(--text); }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 24px; }
+  .card h4 { margin-bottom: 6px; }
+  .field { display: flex; flex-direction: column; gap: 6px; max-width: 320px; }
+  .field input { font: 400 15px var(--font-body); color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-sm); padding: 11px 12px; min-height: 44px; }
+  .field input:focus { outline: 2px solid var(--teal); outline-offset: 1px; border-color: var(--teal); }
+  .field .err { font-size: 13px; color: var(--bad); }
+  .empty { border: 1px dashed var(--border); border-radius: var(--r); padding: 28px; text-align: left; max-width: 480px; }
+
+  .foot { padding: 48px 0 64px; color: var(--muted); font-size: 13px; }
+
+  /* ---- motion: one orchestrated stamp-in --------------------------- */
+  @keyframes stampIn { from { opacity: 0; transform: translateY(6px) scale(.985); } to { opacity: 1; transform: none; } }
+  .animate .ledger tbody tr { opacity: 0; animation: stampIn .24s cubic-bezier(.2,.7,.2,1) forwards; }
+  .animate .ledger tbody tr:nth-child(1) { animation-delay: .05s; }
+  .animate .ledger tbody tr:nth-child(2) { animation-delay: .09s; }
+  .animate .ledger tbody tr:nth-child(3) { animation-delay: .13s; }
+  .animate .ledger tbody tr:nth-child(4) { animation-delay: .17s; }
+  .animate .ledger-foot { opacity: 0; animation: stampIn .24s cubic-bezier(.2,.7,.2,1) .22s forwards; }
+  @media (prefers-reduced-motion: reduce) {
+    .animate .ledger tbody tr, .animate .ledger-foot { animation: none; opacity: 1; }
+  }
+
+  /* ---- responsive --------------------------------------------------- */
+  @media (max-width: 880px) {
+    .hero { padding: 64px 0 48px; }
+    .hero h1 { font-size: 40px; }
+    .ledger-score { font-size: 64px; }
+    .grid-2 { grid-template-columns: 1fr; gap: 28px; }
+    .swatches { grid-template-columns: repeat(2, 1fr); }
+    .ledger table .proof-col { display: none; }
+    .section { padding: 48px 0; }
+  }
+</style>
+</head>
+<body>
+
+<header class="site-head">
+  <div class="wrap">
+    <div class="wordmark">SkillMesh<span class="ai">AI</span></div>
+    <nav class="site-nav" aria-label="Primary">
+      <a href="#">Product</a>
+      <a href="#">Pricing</a>
+      <a href="#">How scoring works</a>
+      <a href="#">Docs</a>
+    </nav>
+    <a class="head-cta" href="#">Analyze my fit</a>
+    <button class="toggle" id="themeBtn" type="button">Dark mode</button>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrap">
+    <h1>Know your fit. See the evidence. Close the gap.</h1>
+    <p class="lead">SkillMesh AI scores you against a real job posting, shows what backs every number, and builds the learning plan that gets you hired.</p>
+    <div class="cta-row">
+      <a class="btn-primary" href="#">Analyze my fit</a>
+      <a class="btn-secondary" href="#">See how scoring works</a>
+    </div>
+
+    <div class="ledger" id="ledger">
+      <div class="ledger-top">
+        <div>
+          <div class="micro">Fit score</div>
+          <div class="ledger-score">68<span class="denom">/100</span></div>
+        </div>
+        <div class="ledger-meta">
+          <div class="role">Senior Backend Engineer</div>
+          <div class="sub">Acme Corp · 9 of 12 required skills evidenced</div>
+          <span class="sample-tag">Sample analysis</span>
+        </div>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th style="width:30%">Claim</th>
+            <th class="proof-col" style="width:45%">Proof</th>
+            <th style="width:25%; text-align:right">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="claim">Python</td>
+            <td class="proof proof-col"><span class="dot dot-on"></span>Applied · 6 yrs · confirmed by GitHub</td>
+            <td style="text-align:right"><span class="stamp stamp-verified">VERIFIED</span></td>
+          </tr>
+          <tr>
+            <td class="claim">PostgreSQL</td>
+            <td class="proof proof-col"><span class="dot dot-on"></span>Applied · schema design</td>
+            <td style="text-align:right"><span class="stamp stamp-verified">VERIFIED</span></td>
+          </tr>
+          <tr>
+            <td class="claim">Docker</td>
+            <td class="proof proof-col"><span class="dot dot-hollow"></span>Listed only · no project evidence</td>
+            <td style="text-align:right"><span class="stamp stamp-claimed">CLAIMED</span></td>
+          </tr>
+          <tr>
+            <td class="claim">Kubernetes</td>
+            <td class="proof proof-col">— no evidence</td>
+            <td style="text-align:right"><span class="stamp stamp-gap">GAP</span></td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="ledger-foot">
+        <div class="next-step">Next: close <strong>2 required gaps</strong> — 14 weeks at 8 h/week</div>
+        <a class="next-link" href="#">Open learning plan</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap">
+    <h2>Type scale</h2>
+    <div class="scale-row"><div class="micro">display-hero</div><div class="sample-display-hero">From Skill Gaps to Career Goals</div></div>
+    <div class="scale-row"><div class="micro">display-xl (data)</div><div class="sample-display-xl">68 / 100</div></div>
+    <div class="scale-row"><div class="micro">h1</div><div class="sample-h1">Your fit, explained</div></div>
+    <div class="scale-row"><div class="micro">h2</div><div class="sample-h2">What backs each number</div></div>
+    <div class="scale-row"><div class="micro">h3</div><div class="sample-h3">Close the required gaps first</div></div>
+    <div class="scale-row"><div class="micro">body-lg</div><div class="sample-body-lg">Each skill is compared at your level against the level the role expects.</div></div>
+    <div class="scale-row"><div class="micro">body</div><div class="sample-body">Scores are deterministic: the same evidence always produces the same number, and every component shows its weight.</div></div>
+    <div class="scale-row"><div class="micro">small</div><div class="sample-small">Hours are estimates from the skill taxonomy, adjusted when you already hold prerequisites.</div></div>
+    <div class="scale-row"><div class="micro">micro</div><div class="sample-micro">Required skills coverage</div></div>
+    <div class="scale-row"><div class="micro">data</div><div class="sample-data">0.55 required · 0.15 preferred · 0.15 experience · 0.10 domain · 0.05 education</div></div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap">
+    <h2>Palette</h2>
+    <div class="swatches">
+      <div class="swatch"><div class="chip" style="background:var(--ink)"></div><div class="info"><div class="name">Ink</div><div class="hex" data-hex="--ink">#0d2b2e</div></div></div>
+      <div class="swatch"><div class="chip" style="background:var(--paper)"></div><div class="info"><div class="name">Paper</div><div class="hex" data-hex="--paper">#f0f4f3</div></div></div>
+      <div class="swatch"><div class="chip" style="background:var(--teal)"></div><div class="info"><div class="name">Teal</div><div class="hex" data-hex="--teal">#0d7377</div></div></div>
+      <div class="swatch"><div class="chip" style="background:var(--mint)"></div><div class="info"><div class="name">Mint</div><div class="hex" data-hex="--mint">#e0f0ec</div></div></div>
+      <div class="swatch"><div class="chip" style="background:var(--sage)"></div><div class="info"><div class="name">Sage</div><div class="hex" data-hex="--sage">#7fb5a8</div></div></div>
+      <div class="swatch"><div class="chip" style="background:var(--brass)"></div><div class="info"><div class="name">Brass — verified only</div><div class="hex" data-hex="--brass">#8f6b29</div></div></div>
+      <div class="swatch"><div class="chip" style="background:var(--brass-soft)"></div><div class="info"><div class="name">Brass soft</div><div class="hex" data-hex="--brass-soft">#f4ebdc</div></div></div>
+      <div class="swatch"><div class="chip" style="background:var(--surface-2);border-bottom:1px solid var(--border)"></div><div class="info"><div class="name">Surface 2</div><div class="hex" data-hex="--surface-2">#f5f8f7</div></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap">
+    <h2>Components</h2>
+    <div class="grid-2">
+      <div>
+        <h4>Actions</h4>
+        <div class="component-row">
+          <button class="btn-primary" type="button">Analyze my fit</button>
+          <button class="btn-secondary" type="button">Copy proof link</button>
+        </div>
+        <h4 style="margin-top:24px">Status stamps</h4>
+        <div class="component-row">
+          <span class="stamp stamp-verified">VERIFIED</span>
+          <span class="stamp stamp-claimed">CLAIMED</span>
+          <span class="stamp stamp-gap">GAP</span>
+          <span class="stamp stamp-planned">PLANNED</span>
+        </div>
+        <h4 style="margin-top:24px">Skill levels</h4>
+        <div class="component-row">
+          <span class="chip-skill">Python 78</span>
+          <span class="chip-skill">Docker 54</span>
+          <span class="chip-skill">SQL 71</span>
+        </div>
+      </div>
+      <div>
+        <h4>Field with error</h4>
+        <div class="field" style="margin-top:10px">
+          <label class="micro" for="joburl">Job posting URL</label>
+          <input id="joburl" type="text" value="linkedin.com/jobs/4021…" aria-invalid="true">
+          <div class="err">This page requires a login. Paste the description instead.</div>
+        </div>
+        <h4 style="margin-top:28px">Empty state</h4>
+        <div class="empty" style="margin-top:10px">
+          <p style="margin:0 0 12px">No analysis yet. Start with your resume or a job link.</p>
+          <a class="btn-primary" href="#">Analyze my fit</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap">
+    <h2>Card object</h2>
+    <div style="max-width:420px">
+      <div class="card">
+        <h4>Phase 2 — Close the required gaps</h4>
+        <p style="margin:6px 0 0;font-size:14.5px;color:var(--text-2)">SQL · 20 h · priority 1.5<br>Build a query practice set against a sample database.</p>
+        <div class="component-row" style="padding-bottom:0">
+          <span class="stamp stamp-planned">8 WEEKS</span>
+          <span class="chip-skill">Portfolio project</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer class="foot">
+  <div class="wrap">SkillMesh AI — From Skill Gaps to Career Goals. Brand specimen v1.0, Phase A. Fonts: Bricolage Grotesque, Public Sans, IBM Plex Mono (SIL OFL).</div>
+</footer>
+
+<script>
+  (function () {
+    var root = document.documentElement;
+    var btn = document.getElementById("themeBtn");
+    function apply(theme) {
+      root.setAttribute("data-theme", theme);
+      btn.textContent = theme === "dark" ? "Light mode" : "Dark mode";
+    }
+    var stored = null;
+    try { stored = localStorage.getItem("sm-spec-theme"); } catch (e) {}
+    apply(stored === "dark" ? "dark" : "light");
+    btn.addEventListener("click", function () {
+      var next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      apply(next);
+      try { localStorage.setItem("sm-spec-theme", next); } catch (e) {}
+    });
+
+    var seen = false;
+    try { seen = sessionStorage.getItem("sm-spec-animated") === "1"; } catch (e) {}
+    if (!seen) {
+      document.getElementById("ledger").classList.add("animate");
+      try { sessionStorage.setItem("sm-spec-animated", "1"); } catch (e) {}
+    }
+  })();
+</script>
+</body>
+</html>

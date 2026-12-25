@@ -1,0 +1,155 @@
+Skip to content
+SH
+Skill
+Hive
+Home
+FitHive
+StudyHive
+PathHive
+History
+Privacy
+Check my fit
+FITHIVE · RESULT
+Your next move, made clearer.
+Scored with explainable rules + AI extraction
+72%
+FIT SCORE
+Strong foundation — closeable gap
+Senior Data Analyst
+
+Fintech company · Dhaka · 3–5 years equivalent · posted 2 days ago
+
+MUST-HAVE
+68%
+NICE-TO-HAVE
+55%
+EXPERIENCE
+80%
+EDUCATION
+90%
+Skill by skill
+
+Your evidenced level vs the level this role asks for. The marker shows the requirement.
+
+4 gaps · 3 quick wins
+SQL
+must
+78 / 100
+Python · Pandas
+must
+46 / 100
+Data visualisation
+must
+52 / 100
+Statistics
+must
+58 / 100
+Excel / Sheets
+nice
+88 / 100
+Git
+nice
+74 / 100
+Power BI
+nice
+18 / 100
+Evidence cross-check: your public GitHub shows pandas and SQL usage — the parser under-credited you, so we raised Python by 8 points.
+Small changes, stronger evidence
+
+Highest score-to-effort wins, in order.
+
+1
+Advanced SQL: window functions
+2 focused sessions · lifts the must-have score by ~6 points
+2
+One Power BI dashboard, published
+Weekend project · gives the missing visualisation evidence
+3
+Pandas cleaning notebook on GitHub
+Reusable repo · proves the Python gap is closed
+Your learning roadmap
+
+4 phases · prerequisites respected · paced at 8 h/week
+
+All 10
+Easy
+Medium
+Hard
+1
+SQL foundations → advanced
+Weeks 1–2 · 16 h · prerequisite for everything else
+0/3
+SQL from zero: SELECT, JOIN, GROUP BY
+Video · 42 min · free
+Easy
+Window functions & CTEs in practice
+Article · 25 min read · free
+Medium
+Build: sales analysis in pure SQL
+Project · 90 min · GitHub submission
+Medium
+2
+Python for data work
+Weeks 3–4 · 16 h · builds on phase 1
+0/3
+3
+Visualise & tell the story
+Weeks 5–6 · 16 h
+0/2
+4
+Interview evidence
+Weeks 7–8 · 12 h
+0/2
+Make it official
+
+Save, export or print this report.
+
+Open learning roadmap
+Save to history
+Export JSON
+Print report
+Roadmap at a glance
+
+8 weeks · 60 total hours
+
+4 phases
+SQL
+66%
+Python
+33%
+Visualise
+50%
+Interview
+0%
+Roadmap identity rm_8f31c2 — saving twice won't duplicate it.
+Not sure this is the right role?
+
+PathHive can compare this role against two or three adjacent paths using the same evidence.
+
+Ask PathHive
+
+ Small daily sessions beat weekend marathons.
+
+SH
+Skill
+Hive
+
+AI-powered career fit and free learning roadmaps for Bangladesh's graduates. SDG 4.4 · Quality education for employability.
+
+Round 1 static frontend · Aethermind 2026
+
+PRODUCT
+FitHive
+StudyHive
+PathHive
+History
+TRUST
+Privacy model
+AI use disclosure
+FAQ
+TEAM
+SkillHive · 3 members
+BUCC Aethermind 2026
+Source repository
+© 2026 SkillHive. Built for Aethermind 2026 · BRAC University.
+AI-assisted build · Qwen 3.8 Flash (planning) + DeepSeek V4.1 Flash (code) · full disclosure in README.
