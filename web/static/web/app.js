@@ -454,15 +454,16 @@
 
   function buildResultsSkeleton(report, roadmap, job) {
     const verified = store.get("verified", {}) || {};
-    const circumference = 2 * Math.PI * 50;
     const score = Math.max(0, Math.min(100, Number(report.score) || 0));
+    const circumference = 2 * Math.PI * 52;
     const targetOffset = circumference * (1 - score / 100);
     const jobLine = `${job.title || "Untitled role"}${job.company ? ` at ${job.company}` : ""}`;
-    const readiness = Number.isFinite(Number(report.readiness)) ? Math.round(Number(report.readiness)) : 0;
     const allRows = [
-      ...(report.required || []),
-      ...(report.preferred || []).map(r => ({ ...r, optional: true })),
+      ...(report.required || []).map(r => ({ ...r, tag: "required" })),
+      ...(report.preferred || []).map(r => ({ ...r, tag: "nice" })),
     ];
+    const quickWins = report.quick_wins || [];
+    const gaps = allRows.filter(r => r.status === "missing").length;
 
     const reduced = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
     let firstView = false;
@@ -484,135 +485,221 @@
       : r.status === "partial" ? "partial" : "gap";
     const statusLabel = { verified: "VERIFIED", claimed: "CLAIMED", partial: "PARTIAL", gap: "GAP" };
 
-    function evidenceText(r) {
-      const base = r.status === "matched" ? (r.strength === "applied" ? "Used in work" : "Listed in your resume")
-        : r.status === "partial" ? (r.via ? `${r.via} experience may transfer` : "Partial evidence")
-        : "No supporting evidence";
-      return verified[r.slug] ? `${base}, assessment passed` : base;
+    const evidenceText = r => {
+      if (verified[r.slug]) return "Passed a timed, server-graded assessment.";
+      if (r.status === "matched") return r.strength === "applied" ? "Used in work." : "Listed in your resume.";
+      if (r.status === "partial") return r.via ? `${r.via} experience may transfer.` : "Related evidence only.";
+      return "No supporting evidence yet.";
+    };
+
+    const skillRows = allRows.map((r, i) => {
+      const kind = statusKind(r);
+      const level = Math.max(0, Math.min(100, Number(r.your_level) || 0));
+      const target = Math.max(0, Math.min(100, Number(r.required_level) || 0));
+      return h("div", { class: `skill-line is-${kind}`, style: `--i:${i}` },
+        h("div", { class: "skill-id" },
+          h("div", { class: "skill-name-row" },
+            h("b", { class: "skill-name", text: r.name }),
+            h("span", { class: `skill-tag ${r.tag}`, text: r.tag === "nice" ? "nice" : "must" }),
+          ),
+          h("span", { class: "skill-evidence", text: evidenceText(r) }),
+        ),
+        h("div", { class: "skill-meter", role: "img", "aria-label": `${r.name}: ${level} of 100 evidenced${target ? `, target ${target}` : ""}` },
+          h("div", { class: "skill-track" },
+            h("i", { style: `width:${level}%` }),
+            target > 0 ? h("b", { class: "skill-target", style: `left:${target}%`, title: `Target ${target}` }) : null,
+          ),
+          h("span", { class: "skill-level", text: String(level), "aria-hidden": "true" },
+            h("small", { text: "/100" })),
+        ),
+        h("div", { class: "skill-stamp" }, statusStamp(kind, statusLabel[kind])),
+      );
+    });
+
+    const shortLabel = { required: "Required", preferred: "Nice", experience: "Experience", domain: "Domain", education: "Education" };
+    const subScores = (report.breakdown || []).map(b => {
+      const pct = Math.round(Math.max(0, Math.min(1, Number(b.value) || 0)) * 100);
+      return h("div", { class: "fit-sub" },
+        h("span", { class: "fit-sub-label", text: shortLabel[b.key] || b.label }),
+        h("div", { class: "fit-sub-track" }, h("i", { style: `width:${pct}%` })),
+        h("b", { class: "fit-sub-value", text: `${pct}%` }),
+      );
+    });
+
+    let crossCheck = null;
+    const cc = report.cross_check;
+    if (cc && ((cc.github_only || []).length || (cc.resume_only || []).length || (cc.confirmed || []).length)) {
+      const names = list => {
+        const clean = list.slice(0, 3);
+        return clean.length > 1 ? `${clean.slice(0, -1).join(", ")} and ${clean[clean.length - 1]}` : clean[0];
+      };
+      let text, tone;
+      if ((cc.github_only || []).length) {
+        text = `Your public code adds evidence for ${names(cc.github_only)}. The parser under-credited you.`;
+        tone = "verified";
+      } else if ((cc.resume_only || []).length) {
+        text = `Listed in your resume, but no public code backs up ${names(cc.resume_only)} yet.`;
+        tone = "partial";
+      } else {
+        text = `Resume and public code agree on ${names(cc.confirmed)}.`;
+        tone = "verified";
+      }
+      crossCheck = h("div", { class: `cross-check is-${tone}` },
+        h("span", { class: "cross-check-label", text: "Evidence cross-check" }),
+        h("p", { text }),
+      );
     }
 
-    const evidenceRows = allRows.map((r, i) => {
-      const kind = statusKind(r);
-      return h("div", { class: `evidence-row is-${kind}`, style: `--i:${i}` },
-        h("div", { class: "ev-skill", text: `${r.name}${r.optional ? " (optional)" : ""}` }),
-        h("div", { class: "ev-proof", text: evidenceText(r) }),
-        h("div", { class: "ev-stamp" }, statusStamp(kind, statusLabel[kind])),
-      );
-    });
-
-    const scoreRows = (report.breakdown || []).map((b, i) => {
-      const pct = b.weight ? Math.min(100, Math.max(0, (b.value / b.weight) * 100)) : 0;
-      return h("div", { class: "score-row", style: `--i:${i}` },
-        h("span", { class: "score-row-label", text: b.label }),
-        h("span", { class: "score-thread" }, h("i", { style: `width:${pct}%` })),
-        h("span", { class: "score-row-points", text: `${b.points} / ${Math.round(b.weight * 100)}` }),
-      );
-    });
-
-    const quickWins = (report.quick_wins || []).map((w, i) => {
+    const quickCards = quickWins.map((w, i) => {
       const cut = w.indexOf(".");
       const title = cut >= 0 ? w.slice(0, cut + 1) : w;
       const desc = cut >= 0 ? w.slice(cut + 1).trim() : "";
-      return h("div", { class: "action-item" },
-        h("div", { class: "action-num", text: String(i + 1).padStart(2, "0") }),
-        h("div", null,
-          h("div", { class: "action-title", text: title }),
-          desc ? h("div", { class: "action-desc", text: desc }) : null,
+      return h("article", { class: "quick-card", style: `--i:${i}` },
+        h("span", { class: "quick-num", text: String(i + 1).padStart(2, "0") }),
+        h("div", { class: "quick-copy" },
+          h("h4", { text: title }),
+          desc ? h("p", { text: desc }) : null,
         ),
       );
     });
 
-    const sheet = h("section", { class: `fit-sheet${firstView ? " motion-intro" : ""}`, "aria-labelledby": "fitTitle" },
-      h("div", { class: "fit-sheet-head" },
-        h("div", { class: "score-gauge" },
-          h("svg", { viewBox: "0 0 120 120", "aria-hidden": "true" },
-            h("circle", { class: "gauge-track", cx: "60", cy: "60", r: "50" }),
-            h("g", { class: "gauge-ticks" }, ...ticks),
-            h("circle", { class: "gauge-value", id: "fitRing", cx: "60", cy: "60", r: "50",
-              style: `stroke-dasharray:${circumference};stroke-dashoffset:${firstView ? circumference : targetOffset}` }),
-          ),
-          h("div", { class: "gauge-label" },
-            h("b", { text: String(score) }),
-            h("span", { text: "fit score" }),
-          ),
-        ),
-        h("div", { class: "fit-verdict" },
-          h("span", { class: "fit-thread", "aria-hidden": "true" }),
-          h("div", null, statusStamp(score >= 70 ? "ready" : score >= 50 ? "partial" : "gap", report.verdict.label)),
-          h("h2", { id: "fitTitle", text: jobLine }),
-          h("p", { text: report.verdict.message }),
-          (report.caps || []).length ? h("p", { class: "fit-cap", text: `Score capped: ${report.caps[0]}` }) : null,
-        ),
-        h("div", { class: "fit-summary" },
-          h("div", null, h("b", { text: `${readiness}%` }), h("span", { text: "skills evidenced" })),
-          h("div", null, h("b", { text: String(roadmap.step_count) }), h("span", { text: "skills to build" })),
-          h("div", null, h("b", { text: String(roadmap.total_weeks) }), h("span", { text: `weeks at ${roadmap.hours_per_week} h/week` })),
-        ),
-      ),
-      h("div", { class: "ledger-section" },
-        h("div", { class: "ledger-section-head" },
-          h("h3", { text: "Skill evidence" }),
-          h("span", { class: "ledger-note", text: "Claim, proof, status" }),
-        ),
-        h("div", { class: "evidence-ledger" }, ...evidenceRows),
-      ),
-      h("div", { class: "ledger-section" },
-        h("div", { class: "ledger-section-head" }, h("h3", { text: "What's behind the score" })),
-        h("div", { class: "score-ledger" }, ...scoreRows),
-      ),
-    );
+    const phaseHours = ph => Number(ph.hours) || (ph.steps || []).reduce((n, s) => n + (Number(s.hours) || 0), 0);
+    const phaseWeeks = ph => {
+      if (Array.isArray(ph.weeks) && ph.weeks.length >= 2) {
+        return ph.weeks[0] === ph.weeks[1] ? `Week ${ph.weeks[0]}` : `Weeks ${ph.weeks[0]}\u2013${ph.weeks[1]}`;
+      }
+      const starts = (ph.steps || []).map(s => s.start_week || 1);
+      const ends = (ph.steps || []).map(s => s.end_week || s.start_week || 1);
+      const a = Math.min(...starts), b = Math.max(...ends);
+      return a === b ? `Week ${a}` : `Weeks ${a}\u2013${b}`;
+    };
+    const phaseTitle = ph => ph.title.includes(":") ? ph.title.split(":").slice(1).join(":").trim() : ph.title;
+    const stepMeta = st => {
+      const weeks = st.start_week === st.end_week ? `Week ${st.start_week}` : `Weeks ${st.start_week}\u2013${st.end_week}`;
+      const resources = (st.resources?.video || []).length + (st.resources?.content || []).length;
+      return `${st.hours} h, ${weeks}${resources ? `, ${resources} resources` : ""}`;
+    };
 
-    const result = h("div", { class: "results-container" },
-      h("div", { class: "results-header" },
-        h("div", { class: "page-eyebrow", text: "Analyzer" }),
-        h("h1", { class: "results-title", text: "Your fit, with the evidence" }),
-        h("p", { class: "results-subtitle", text: jobLine }),
+    const phaseItems = roadmap.phases.map((ph, pi) => {
+      const steps = ph.steps || [];
+      return h("details", { class: "phase-item", id: `phase-${pi + 1}`, open: pi === 0, style: `--i:${pi}` },
+        h("summary", { class: "phase-summary" },
+          h("span", { class: "phase-num", text: String(pi + 1) }),
+          h("span", { class: "phase-info" },
+            h("b", { text: phaseTitle(ph) }),
+            h("small", { text: `${phaseWeeks(ph)}, ${phaseHours(ph)} hours, ${steps.length} step${steps.length === 1 ? "" : "s"}` }),
+          ),
+          h("span", { class: "phase-chev", "aria-hidden": "true" }),
+        ),
+        h("div", { class: "phase-body" },
+          ...steps.map(st => h("div", { class: "plan-step" },
+            h("span", { class: `plan-dot${st.priority === "preferred" ? " is-nice" : ""}`, "aria-hidden": "true" }),
+            h("div", { class: "plan-main" },
+              h("div", { class: "plan-title" }, h("b", { text: st.name }), st.priority === "preferred" ? h("span", { class: "skill-tag nice", text: "nice" }) : null),
+              h("span", { class: "plan-meta", text: stepMeta(st) }),
+            ),
+            h("div", { class: "plan-side" },
+              difficultyPill(st.difficulty),
+              verifyControl(st.slug),
+            ),
+          )),
+        ),
+      );
+    });
+
+    const totalHours = Number(roadmap.total_hours) || roadmap.phases.reduce((n, ph) => n + phaseHours(ph), 0) || 1;
+    const glanceRows = roadmap.phases.map((ph, pi) => {
+      const share = Math.max(4, Math.round((phaseHours(ph) / totalHours) * 100));
+      return h("a", { class: "glance-row", href: `#phase-${pi + 1}` },
+        h("span", { class: "glance-name", text: phaseTitle(ph) }),
+        h("span", { class: "glance-track" }, h("i", { style: `width:${share}%` })),
+        h("span", { class: "glance-meta", text: `${(ph.steps || []).length} steps` }),
+      );
+    });
+
+    const sheet = h("div", { class: `fit-page${firstView ? " motion-intro" : ""}` },
+      h("header", { class: "fit-page-head" },
+        h("div", null,
+          h("div", { class: "page-eyebrow", text: "Analyzer" }),
+          h("h1", { class: "results-title", text: "Your next move, made clearer." }),
+          h("p", { class: "results-subtitle", text: jobLine }),
+        ),
+        h("span", { class: "fit-explain" }, h("span", { class: "fit-explain-dot", "aria-hidden": "true" }), "Explainable scoring"),
       ),
-      sheet,
-      h("section", { class: "actions-band" },
-        h("h2", { text: "Small changes, stronger evidence" }),
-        h("p", { class: "lede", text: "Ordered by impact. Each one gives a reviewer something concrete to check." }),
-        quickWins.length ? h("div", { class: "action-list" }, ...quickWins)
-          : h("p", { class: "hint", text: "No quick wins identified." }),
-        h("p", { class: "ledger-note", style: "margin-top:16px;display:block", text: "An estimate based on your resume, not a hiring decision." }),
-      ),
-      h("section", { class: "roadmap-preview" },
-        h("div", { class: "roadmap-preview-header" },
-          h("div", null,
-            h("h3", { class: "roadmap-preview-title", text: "Close the gaps. Build the evidence." }),
-            h("p", { class: "roadmap-preview-subtitle",
-              text: `${roadmap.step_count} skills, ${roadmap.total_hours} hours, ${roadmap.total_weeks} weeks at ${roadmap.hours_per_week} h/week` }),
+      h("div", { class: "fit-layout" },
+        h("div", { class: "fit-main" },
+          h("section", { class: "fit-hero", "aria-labelledby": "fitTitle" },
+            h("div", { class: "fit-hero-grid" },
+              h("div", { class: "fit-gauge", role: "img", "aria-label": `Fit score ${score} out of 100` },
+                h("svg", { viewBox: "0 0 120 120", "aria-hidden": "true" },
+                  h("circle", { class: "gauge-track", cx: "60", cy: "60", r: "52" }),
+                  h("g", { class: "gauge-ticks" }, ...ticks),
+                  h("circle", { class: "gauge-value", id: "fitRing", cx: "60", cy: "60", r: "52",
+                    style: `stroke-dasharray:${circumference};stroke-dashoffset:${firstView ? circumference : targetOffset}` }),
+                ),
+                h("div", { class: "gauge-label" }, h("b", { text: String(score) }), h("span", { text: "fit score" })),
+              ),
+              h("div", { class: "fit-verdict" },
+                h("div", null, statusStamp(score >= 70 ? "ready" : score >= 50 ? "partial" : "gap", report.verdict.label)),
+                h("h2", { id: "fitTitle", text: jobLine }),
+                h("p", { class: "fit-message", text: report.verdict.message }),
+                h("div", { class: "fit-subs" }, ...subScores),
+              ),
+            ),
+            (report.caps || []).length ? h("p", { class: "fit-cap", text: `Score capped: ${report.caps.join(" ")}` }) : null,
+          ),
+          h("section", { class: "fit-card" },
+            h("div", { class: "fit-card-head" },
+              h("h3", { text: "Skill by skill" }),
+              h("span", { class: "fit-count", text: `${gaps} gap${gaps === 1 ? "" : "s"}, ${quickWins.length} quick win${quickWins.length === 1 ? "" : "s"}` }),
+            ),
+            h("p", { class: "fit-card-sub", text: "Your evidenced level against this role. The marker shows the level asked for." }),
+            h("div", { class: "skill-list" }, ...skillRows),
+            crossCheck,
+          ),
+          h("section", { class: "fit-card" },
+            h("div", { class: "fit-card-head" },
+              h("h3", { text: "Small changes, stronger evidence" }),
+              h("span", { class: "fit-count", text: "Ordered by impact" }),
+            ),
+            quickCards.length ? h("div", { class: "quick-grid" }, ...quickCards)
+              : h("p", { class: "fit-card-sub", text: "No quick wins identified." }),
+            h("p", { class: "fit-note", text: "An estimate based on your resume, not a hiring decision." }),
+          ),
+          h("section", { class: "fit-card", id: "roadmap" },
+            h("div", { class: "fit-card-head" },
+              h("h3", { text: "Your learning roadmap" }),
+              h("span", { class: "fit-count", text: `${roadmap.step_count} steps, ${roadmap.total_hours} hours, ${roadmap.total_weeks} weeks` }),
+            ),
+            h("div", { class: "phase-list" }, ...phaseItems),
+            h("p", { class: "fit-note", text: "Prerequisites are respected. The full plan, resources, and progress live in TutMesh." }),
           ),
         ),
-        h("div", { class: "roadmap-stats" },
-          ...roadmap.phases.flatMap(p => p.steps).slice(0, 4).map((st, i) => {
-            const weeks = st.end_week > st.start_week ? `Weeks ${st.start_week}-${st.end_week}` : `Week ${st.start_week}`;
-            return h("div", { class: `roadmap-stat-card ${st.priority === "preferred" ? "preferred" : ""}` },
-              h("div", { class: "roadmap-stat-number", text: String(i + 1).padStart(2, "0") }),
-              h("div", { class: "roadmap-stat-content" },
-                h("div", { class: "roadmap-stat-head" },
-                  h("div", { class: "roadmap-stat-title", text: st.name }),
-                  difficultyPill(st.difficulty),
-                ),
-                h("div", { class: "roadmap-stat-meta" },
-                  h("span", { text: `${st.hours} h` }),
-                  h("span", { text: weeks }),
-                ),
-                st.score_gain ? h("div", { class: "roadmap-stat-gain", text: `+${st.score_gain} pts, ${st.gain_per_hour}/h` }) : null,
-                verifyControl(st.slug),
-              ),
-            );
-          }),
-        ),
-        h("div", { class: "roadmap-actions" },
-          h("button", { class: "btn primary large", id: "openRoadmapBtn", text: "Open learning roadmap" }),
-          h("div", { class: "roadmap-actions-right" },
+        h("aside", { class: "fit-rail" },
+          h("div", { class: "rail-card" },
+            h("h3", { text: "Make it official" }),
+            h("p", { class: "rail-sub", text: "Save the report, print it, or open the full plan." }),
+            h("button", { class: "btn primary", id: "openRoadmapBtn", text: "Open learning roadmap" }),
             h("button", { class: "btn", id: "saveHistoryBtn", text: "Save to history" }),
             h("button", { class: "btn", id: "exportPdfBtn", text: "Export PDF" }),
+            h("button", { class: "btn", id: "printReportBtn", text: "Print report" }),
+          ),
+          h("div", { class: "rail-card" },
+            h("div", { class: "rail-head" },
+              h("h3", { text: "Roadmap at a glance" }),
+              h("span", { class: "fit-count", text: `${roadmap.phases.length} phases` }),
+            ),
+            h("div", { class: "glance-list" }, ...glanceRows),
+            h("p", { class: "rail-note", text: `${roadmap.total_weeks} weeks at ${roadmap.hours_per_week} h/week. Bars show share of learning hours.` }),
+          ),
+          h("div", { class: "rail-card rail-next" },
+            h("h3", { text: "Not sure this is the right role?" }),
+            h("p", { text: "Compare two or three adjacent roles using the same evidence." }),
+            h("a", { class: "btn", href: "/app/", text: "Compare roles" }),
           ),
         ),
       ),
-      h("p", { class: "hint", style: "text-align:center;margin-top:22px;font-size:.84rem", text: "Your resume and job data are processed in memory and never stored on our servers." }),
+      h("p", { class: "fit-privacy", text: "Your resume and job data are processed in memory and never stored on our servers." }),
     );
 
     if (firstView) {
@@ -621,13 +708,23 @@
         if (ring) ring.style.strokeDashoffset = String(targetOffset);
       }));
     }
-    return result;
+    return sheet;
   }
 
   function setupResultsActions(data) {
     $("#openRoadmapBtn")?.addEventListener("click", () => {
       // Full-detail preview first (design 09); TutMesh hand-off lives there.
       window.location.href = "/roadmap/";
+    });
+    $$(".glance-row").forEach(row => row.addEventListener("click", () => {
+      const target = document.querySelector(row.getAttribute("href"));
+      if (target) target.open = true;
+    }));
+    window.addEventListener("beforeprint", () => {
+      $$(".phase-item").forEach(item => { item.dataset.wasOpen = item.open ? "1" : "0"; item.open = true; });
+    });
+    window.addEventListener("afterprint", () => {
+      $$(".phase-item").forEach(item => { item.open = item.dataset.wasOpen === "1"; });
     });
     $("#saveHistoryBtn")?.addEventListener("click", () => {
       const history = store.get("history", []);
