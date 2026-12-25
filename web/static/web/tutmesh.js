@@ -603,7 +603,10 @@
 
   function setupActions() {
     window.addEventListener("sm:activity", onActivity);
-    window.addEventListener("sm:media-closed", () => { if (current()) { renderList(); renderSteps(current()); } });
+    window.addEventListener("sm:media-closed", () => {
+      // Keep the open resource tabs in place after a video/reader closes.
+      if (current()) { renderStats(); renderWeek(current()); }
+    });
     window.addEventListener("storage", e => { if (e.key === "sm:activity") { renderStats(); if (current()) renderWeek(current()); } });
     $("#hideCompleted").addEventListener("change", () => current() && renderSteps(current()));
 

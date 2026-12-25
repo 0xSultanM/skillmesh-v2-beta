@@ -424,58 +424,64 @@
     const media = window.SM.media;
     const thumb = thumbFor(r);
     const details = h("details", { class: `res-item ${isSearch ? "is-search" : ""}` });
-    
-    // Summary with thumbnail
+
     const summary = h("summary", { class: "res-summary" },
-      thumb ? h("img", { class: "res-thumb-small", src: thumb, alt: "", loading: "lazy" }) : 
-        h("span", { class: `res-kind-icon ${r.embed ? "playable" : ""}`, text: r.embed ? "▶" : "📄" }),
+      thumb ? h("img", { class: "res-thumb-small", src: thumb, alt: "", loading: "lazy" }) :
+        h("span", { class: `res-kind-icon ${r.embed ? "playable" : ""}`, text: r.embed ? "\u25b6" : "\u00b6" }),
       h("span", { class: "res-title", text: r.title || url || "Resource" }),
       h("span", { class: "res-author", text: r.author || "" }),
       h("span", { class: "chev", "aria-hidden": "true" }),
     );
     details.append(summary);
-    
-    // Expanded body with thumbnail and details
-    const body = h("div", { class: "res-body" });
-    
+
+    const body = h("div", { class: "res-body-v2" });
+    const left = h("div", { class: "res-preview-col" });
     if (thumb) {
-      const thumbContainer = h("div", { class: "res-thumb-container" },
-        h("img", { class: "res-thumb-large", src: thumb, alt: "", loading: "lazy" })
-      );
-      body.append(thumbContainer);
+      left.append(h("img", { class: "res-thumb-large", src: thumb, alt: "" }));
+    } else {
+      const icon = h("svg", { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor",
+        "stroke-width": "1.5", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" },
+        r.embed || r.group === "video"
+          ? [h("rect", { x: "3", y: "5", width: "18", height: "14", rx: "2" }), h("path", { d: "m10 9 5 3-5 3Z" })]
+          : [h("path", { d: "M6 3h9l4 4v14H6z" }), h("path", { d: "M15 3v5h5M9 12h6M9 16h6" })]);
+      left.append(h("div", { class: "res-thumb-fallback" }, icon));
     }
-    
-    const detailsContainer = h("div", { class: "res-details-container" });
-    if (r.description) detailsContainer.append(h("p", { class: "res-description", text: r.description }));
-    if (r.highlights?.length) detailsContainer.append(h("div", { class: "res-highlights" }, r.highlights.map(x => h("span", { class: "res-highlight", text: x }))));
-    body.append(detailsContainer);
-    
-    // Actions
-    const actions = h("div", { class: "res-actions" });
+    const copy = h("div", { class: "res-copy" });
+    if (r.description) copy.append(h("p", { class: "res-description", text: r.description }));
+    if (r.highlights?.length) {
+      copy.append(h("div", { class: "res-highlights" }, r.highlights.map(x => h("span", { class: "res-highlight", text: x }))));
+    }
+    left.append(copy);
+
+    const side = h("div", { class: "res-side" });
+    const actions = h("div", { class: "res-actions-v2" });
     if (media && r.embed) {
-      actions.append(h("button", { type: "button", class: "btn small primary", text: "▶ Play video", onclick: () => media.playVideo(r) }));
+      actions.append(h("button", { type: "button", class: "btn small primary res-play", text: "Play video",
+        "aria-label": `Play ${r.title || "video"} inside SkillMesh`, onclick: () => media.playVideo(r) }));
     } else if (media && url && !isSearch && r.group !== "video" && !["playlist", "video"].includes(r.kind)) {
-      actions.append(h("button", { type: "button", class: "btn small primary", text: "👁 Read article", onclick: () => media.readContent(r) }));
+      actions.append(h("button", { type: "button", class: "btn small primary res-read", text: "Read article",
+        "aria-label": `Read ${r.title || "article"} inside SkillMesh`, onclick: () => media.readContent(r) }));
     }
-    if (url) actions.append(h("a", { class: `btn small ${actions.childElementCount ? "" : "primary"}`, href: url, target: "_blank", rel: "noopener noreferrer", text: isSearch ? "Open search ↗" : "Open original ↗" }));
-    if (opts.timeFor && url && opts.timeFor(url) >= 30) {
-      actions.append(h("span", { class: "res-time", text: `${Math.round(opts.timeFor(url) / 60)} min studied` }));
+    if (url) {
+      actions.append(h("a", { class: "btn small res-original", href: url, target: "_blank",
+        rel: "noopener noreferrer", text: isSearch ? "Open search" : "Open original" }));
     }
     if (opts.onCheck && url) {
       const cb = h("input", { type: "checkbox", id: `res-check-${url}` });
       cb.checked = !!opts.checked?.(url);
+      const label = h("label", { class: `res-complete ${cb.checked ? "completed" : ""}`, for: `res-check-${url}` }, cb, "Completed");
       cb.addEventListener("change", () => {
         opts.onCheck(url, cb.checked);
-        // Update label styling
-        const label = document.querySelector(`label[for="res-check-${url}"]`);
-        if (label) {
-          label.classList.toggle("completed", cb.checked);
-        }
+        label.classList.toggle("completed", cb.checked);
       });
-      const label = h("label", { class: `res-check-label ${cb.checked ? "completed" : ""}`, for: `res-check-${url}` }, cb, "Completed");
       actions.append(label);
     }
-    body.append(actions);
+    side.append(actions);
+    if (opts.timeFor && url && opts.timeFor(url) >= 30) {
+      side.append(h("span", { class: "res-time", text: `${Math.round(opts.timeFor(url) / 60)} min studied` }));
+    }
+
+    body.append(left, side);
     details.append(body);
     return details;
   }

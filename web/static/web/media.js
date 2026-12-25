@@ -139,17 +139,17 @@
       const v = t.video + (extra.video || 0), r = t.read + (extra.read || 0);
       const earned = v >= GOALS.video || r >= GOALS.read;
       const s = activity.streaks();
-      const bar = (label, icon, val, goal, cls) => h("div", { class: `goal ${cls} ${val >= goal ? "met" : ""}` },
-        h("div", { class: "goal-top" }, h("span", { text: `${icon} ${label}` }), h("b", { text: `${fmt(Math.min(val, goal))} / ${fmt(goal)}` })),
+      const bar = (label, val, goal, cls) => h("div", { class: `goal ${cls} ${val >= goal ? "met" : ""}` },
+        h("div", { class: "goal-top" }, h("span", { text: label }), h("b", { text: `${fmt(Math.min(val, goal))} / ${fmt(goal)}` })),
         h("div", { class: "goal-bar" }, h("div", { style: `width:${Math.min(100, (val * 100) / goal)}%` })));
       el.replaceChildren(
         h("div", { class: `goal-streak ${earned ? "earned" : ""}` },
-          h("span", { class: "flame", "aria-hidden": "true", text: "🔥" }),
+          h("span", { class: "goal-streak-dot", "aria-hidden": "true" }),
           h("b", { text: String(s.current) }), h("span", { text: compact ? "day streak" : "day streak, best " + s.best }),
-          earned ? h("span", { class: "goal-badge", text: "Today ✓" }) : null),
-        bar("Watch", "🎬", v, GOALS.video, "video"),
+          earned ? h("span", { class: "goal-badge", text: "Today" }) : null),
+        bar("Watch", v, GOALS.video, "video"),
         h("span", { class: "goal-or", text: "or" }),
-        bar("Read", "📖", r, GOALS.read, "read"),
+        bar("Read", r, GOALS.read, "read"),
       );
     };
     render();
@@ -206,7 +206,7 @@
       h("footer", { class: "player-foot" },
         live,
         goalWidget({ compact: true }),
-        h("a", { href: r.url, target: "_blank", rel: "noopener noreferrer", class: "linklike", text: "Open on YouTube ↗" })));
+        h("a", { href: r.url, target: "_blank", rel: "noopener noreferrer", class: "linklike", text: "Open on YouTube" })));
     const backdrop = h("div", { class: "modal-backdrop" }, dialog);
     document.body.append(backdrop);
     document.body.classList.add("modal-open");
@@ -270,8 +270,8 @@
     h2 { font-size: 1.3rem; margin: 1.8rem 0 .5rem; } h3 { font-size: 1.08rem; margin: 1.3rem 0 .4rem; }
     p { margin: 0 0 1rem; } ul, ol { padding-left: 1.4rem; margin: 0 0 1rem; }
     pre { background: #0f172a; color: #e2e8f0; padding: 12px 14px; border-radius: 10px; overflow-x: auto; font-size: .85rem; line-height: 1.5; }
-    blockquote { margin: 0 0 1rem; padding: .4rem 1rem; border-left: 4px solid #6d5efc; background: #f1f0ff; border-radius: 0 8px 8px 0; }
-    a { color: #4f46e5; } .meta { color: #6b7280; font-size: .8rem; text-transform: uppercase; letter-spacing: .05em; }
+    blockquote { margin: 0 0 1rem; padding: .4rem 1rem; border-left: 3px solid #0d7377; background: #e0f0ec; border-radius: 0 8px 8px 0; }
+    a { color: #0a5a5e; } .meta { color: #57716f; font-size: .82rem; font-family: "Public Sans", system-ui, sans-serif; }
     .attrib { margin-top: 2rem; padding-top: 1rem; border-top: 1px solid #e5e7eb; color: #6b7280; font-size: .85rem; }
     @media (prefers-color-scheme: dark) { body { color: #e7ebff; background: #10162a; } blockquote { background: #1c2142; } a { color: #a5a0ff; } .attrib { border-color: #263052; } }
     body.dark { color: #e7ebff; background: #10162a; } body.dark blockquote { background: #1c2142; } body.dark a { color: #a5a0ff; } body.dark .attrib { border-color: #263052; }
@@ -318,12 +318,13 @@
       h("header", { class: "content-head" },
         h("div", { class: "content-title" }, h("strong", { text: r.title || url }), h("span", { text: r.author || new URL(url).hostname })),
         h("div", { class: "content-tools" },
-          h("div", { class: "seg", role: "tablist", "aria-label": "View" }, modeOrig, modeRead),
-          h("a", { class: "btn small", href: url, target: "_blank", rel: "noopener noreferrer", text: "Open in new tab ↗" })),
+          h("div", { class: "content-tabs", role: "tablist", "aria-label": "View" }, modeOrig, modeRead),
+          h("a", { class: "btn small", href: url, target: "_blank", rel: "noopener noreferrer", text: "Open in new tab" })),
         closeBtn),
       h("div", { class: "content-bar" }, h("div", { class: "content-status" }, status, confirmBtn), goalWidget({ compact: true })),
       stage);
-    document.body.append(modal);
+    const backdrop = h("div", { class: "modal-backdrop content-backdrop" }, modal);
+    document.body.append(backdrop);
     document.body.classList.add("modal-open");
     closeBtn.focus();
 
@@ -360,7 +361,7 @@
       window.removeEventListener("blur", onBlur);
       window.removeEventListener("focus", onFocus);
       document.removeEventListener("keydown", onKey);
-      modal.remove();
+      backdrop.remove();
       document.body.classList.remove("modal-open");
       openContent = null;
       window.dispatchEvent(new CustomEvent("sm:media-closed"));
@@ -369,6 +370,7 @@
     const onKey = e => { if (e.key === "Escape") close(); };
     document.addEventListener("keydown", onKey);
     closeBtn.addEventListener("click", close);
+    backdrop.addEventListener("click", e => { if (e.target === backdrop) close(); });
     openContent = { close };
 
     function show(next) {
@@ -417,7 +419,7 @@
       status.textContent = "Not counting";
       stage.replaceChildren(h("div", { class: "reader-error" },
         h("p", { text: err.message || "Couldn't open this page here." }),
-        h("a", { class: "btn primary small", href: url, target: "_blank", rel: "noopener noreferrer", text: "Open in a new tab ↗" }),
+        h("a", { class: "btn primary small", href: url, target: "_blank", rel: "noopener noreferrer", text: "Open in a new tab" }),
         h("p", { class: "hint", text: "Time spent on other websites can't be tracked, so it won't count toward your streak." })));
     }
   }
