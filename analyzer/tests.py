@@ -286,6 +286,12 @@ class QuizTests(TestCase):
     def test_unknown_skill_has_no_quiz(self):
         self.assertEqual(self.c.get("/api/quiz/astrophysics/").status_code, 404)
 
+    def test_frontend_job_skills_have_question_banks(self):
+        for slug in ("javascript", "react", "typescript", "html", "css"):
+            with self.subTest(slug=slug):
+                self.assertGreaterEqual(len(self._questions(slug)), 8)
+                self.assertEqual(self.c.get(f"/api/quiz/{slug}/").status_code, 200)
+
     def test_pass_grades_and_verifies_with_floor_70(self):
         token = "test-token-1234567890"
         qs = self._questions()[:5]
