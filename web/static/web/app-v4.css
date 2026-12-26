@@ -75,7 +75,24 @@ h1, h2, h3, h4 { letter-spacing: -.02em; line-height: 1.2; }
   font-family: var(--font); font-size: .8rem; font-weight: 600; letter-spacing: 0;
   text-transform: none; color: var(--text-secondary);
 }
-.page-eyebrow::before { content: ""; width: 22px; height: 1px; background: var(--primary); }
+/* Page marks: Quiet Mesh line-work, coloured by the theme via an alpha mask. */
+.page-eyebrow .eyebrow-mark {
+  width: 22px; height: 22px; flex: none;
+  background-color: var(--primary);
+  -webkit-mask-image: var(--eyebrow-art);
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  -webkit-mask-size: contain;
+  mask-image: var(--eyebrow-art);
+  mask-repeat: no-repeat;
+  mask-position: center;
+  mask-size: contain;
+}
+.eyebrow-mark--analyzer { --eyebrow-art: url("art/eyebrow-analyzer.png?v=4"); }
+.eyebrow-mark--tutmesh { --eyebrow-art: url("art/eyebrow-tutmesh.png?v=2"); }
+.eyebrow-mark--history { --eyebrow-art: url("art/eyebrow-history.png?v=2"); }
+.eyebrow-mark--verify { --eyebrow-art: url("art/eyebrow-verify.png?v=2"); }
+.eyebrow-mark--privacy { --eyebrow-art: url("art/eyebrow-privacy.png?v=2"); }
 .page-title { font-size: 2.7rem; font-weight: 700; letter-spacing: -.03em; line-height: 1.08; margin: 0 0 8px; max-width: 22ch; }
 .page-subtitle { font-size: 1rem; color: var(--text-secondary); margin: 0; max-width: 62ch; line-height: 1.55; }
 .footer { padding: 18px 44px; font-size: .78rem; border-top: 1px solid var(--rule); }

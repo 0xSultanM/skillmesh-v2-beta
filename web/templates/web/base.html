@@ -16,8 +16,8 @@
   <script src="{% static 'web/analytics.js' %}"></script>
   {% if VERCEL_ANALYTICS %}<script defer src="/_vercel/insights/script.js"></script>{% endif %}
   <link rel="stylesheet" href="{% static 'web/fonts/fonts.css' %}">
-  <link rel="stylesheet" href="{% static 'web/app.css' %}?v=24">
-  <link rel="stylesheet" href="{% static 'web/app-v4.css' %}?v=11">
+  <link rel="stylesheet" href="{% static 'web/app.css' %}?v=25">
+  <link rel="stylesheet" href="{% static 'web/app-v4.css' %}?v=16">
   {% block extra_head %}{% endblock %}
 </head>
 <body>
@@ -27,10 +27,10 @@
   <div class="app-layout">
     <!-- Sidebar -->
     <aside class="sidebar" id="sidebar">
-      <div class="sidebar-brand">
+      <a href="{% url 'home' %}" class="sidebar-brand" aria-label="SkillMesh AI home">
         <div class="sidebar-logo">S</div>
         <span class="sidebar-brand-text">SkillMesh<span class="brand-ai">AI</span></span>
-      </div>
+      </a>
       
       <nav class="sidebar-nav">
         <div class="sidebar-label">Your workspace</div>
