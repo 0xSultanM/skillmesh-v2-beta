@@ -134,7 +134,11 @@
     for (const [url, secs] of Object.entries(a.time || {})) time[url] = Math.max(secs || 0, time[url] || 0);
     const notes = { ...b.notes };
     for (const [slug, text] of Object.entries(a.notes || {})) if (text) notes[slug] = text;
-    return { steps: { ...b.steps, ...a.steps }, resources: { ...b.resources, ...a.resources }, topics: { ...b.topics, ...a.topics }, notes, time };
+    const noteUrls = { ...b.noteUrls };
+    for (const [slug, urls] of Object.entries(a.noteUrls || {})) {
+      if (Array.isArray(urls) && urls.length) noteUrls[slug] = [...new Set([...(noteUrls[slug] || []), ...urls])].slice(0, 10);
+    }
+    return { steps: { ...b.steps, ...a.steps }, resources: { ...b.resources, ...a.resources }, topics: { ...b.topics, ...a.topics }, notes, noteUrls, time };
   }
 
   /** Collapse roadmaps stored more than once into a single entry (progress merged). Returns true if `tm` changed. */
@@ -182,7 +186,7 @@
         critical_gaps: result.report.critical_gaps,
       },
       roadmap: result.roadmap,
-      progress: { steps: {}, resources: {}, topics: {}, notes: {}, time: {} },
+      progress: { steps: {}, resources: {}, topics: {}, notes: {}, noteUrls: {}, time: {} },
     };
   }
 
@@ -249,6 +253,8 @@
       .filter(([k]) => safeUrl(k)).map(([k, v]) => [k, num(v, 0, 0, 1e7)]));
     const notes = Object.fromEntries(Object.entries(p.notes && typeof p.notes === "object" ? p.notes : {}).slice(0, 500)
       .map(([k, v]) => [str(k, 100), str(v, 4000)]));
+    const noteUrls = Object.fromEntries(Object.entries(p.noteUrls && typeof p.noteUrls === "object" ? p.noteUrls : {}).slice(0, 500)
+      .map(([k, v]) => [str(k, 100), (Array.isArray(v) ? v : []).slice(0, 10).map(safeUrl).filter(Boolean)]));
     return {
       format: ROADMAP_FORMAT, version: ROADMAP_VERSION,
       id: /^rm_[a-z0-9_]{3,40}$/i.test(doc.id || "") ? doc.id : `rm_${Date.now().toString(36)}`,
@@ -260,7 +266,7 @@
         hours_per_week: num(rm.hours_per_week, 10, 1, 80), total_hours: num(rm.total_hours, 0, 0, 10000),
         total_weeks: num(rm.total_weeks, 1, 0, 520), step_count: phases.reduce((n, ph) => n + ph.steps.length, 0), phases,
       },
-      progress: { steps: boolMap(p.steps), resources: boolMap(p.resources), topics: boolMap(p.topics), notes, time },
+      progress: { steps: boolMap(p.steps), resources: boolMap(p.resources), topics: boolMap(p.topics), notes, noteUrls, time },
     };
   }
 

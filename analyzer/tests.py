@@ -292,6 +292,12 @@ class QuizTests(TestCase):
                 self.assertGreaterEqual(len(self._questions(slug)), 8)
                 self.assertEqual(self.c.get(f"/api/quiz/{slug}/").status_code, 200)
 
+    def test_roadmap_verify_skills_have_question_banks(self):
+        for slug in ("redux", "web-accessibility", "data-visualization", "ui-ux-design"):
+            with self.subTest(slug=slug):
+                self.assertGreaterEqual(len(self._questions(slug)), 8)
+                self.assertEqual(self.c.get(f"/api/quiz/{slug}/").status_code, 200)
+
     def test_pass_grades_and_verifies_with_floor_70(self):
         token = "test-token-1234567890"
         qs = self._questions()[:5]

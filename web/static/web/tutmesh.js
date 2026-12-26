@@ -5,7 +5,7 @@
  */
 (() => {
   "use strict";
-  const { $, h, store, toast, download, slugify, sanitizeRoadmapDoc, difficultyPill, resourceTabs, findRoadmap, dedupeTutmesh } = window.SM;
+  const { $, h, store, toast, download, slugify, safeUrl, sanitizeRoadmapDoc, difficultyPill, resourceTabs, findRoadmap, dedupeTutmesh } = window.SM;
   const { activity, dayKey, GOALS, DEFAULT_GOALS } = window.SM.media;
   const MAX_IMPORT_BYTES = 2 * 1024 * 1024;
 
@@ -400,20 +400,6 @@
     const resDone = [...st.resources.video, ...st.resources.content].filter(r => p.resources[r.url]).length;
     const resTotal = st.resources.video.length + st.resources.content.length;
     const studied = Math.round([...st.resources.video, ...st.resources.content].reduce((n, r) => n + ((p.time || {})[r.url] || 0), 0) / 60);
-    const notes = h("textarea", { rows: "2", placeholder: "Notes, links to your project, things to revisit\u2026", "aria-label": `Notes for ${st.name}`, maxlength: "4000" });
-    notes.value = p.notes[st.slug] || "";
-    let t;
-    notes.addEventListener("input", () => { clearTimeout(t); t = setTimeout(() => { p.notes[st.slug] = notes.value; save(); }, 400); });
-
-    const hasNote = !!(p.notes[st.slug] || "").trim();
-    const notesToggle = h("button", { type: "button", class: "notes-toggle", "aria-expanded": String(hasNote) }, hasNote ? "Notes" : "+ Add notes");
-    notesToggle.addEventListener("click", () => {
-      const open = notesToggle.nextElementSibling.hidden;
-      notesToggle.nextElementSibling.hidden = !open;
-      notesToggle.setAttribute("aria-expanded", String(open));
-      if (open) notes.focus();
-    });
-
     const projectId = `tm-project-${slugify(st.slug)}`;
     const projectCb = h("input", { type: "checkbox", id: projectId, class: "project-check" });
     projectCb.checked = !!(p.projects || {})[st.slug];
@@ -443,15 +429,13 @@
           h("p", { text: st.project }),
           projectToggle) : null,
         resourceTabs(st.resources, {
-          collapsed: true,
+          collapsed: false,
           checked: url => !!p.resources[url],
           onCheck: (url, on) => { if (on) p.resources[url] = true; else delete p.resources[url]; save(); renderMain(); },
           timeFor: url => (p.time || {})[url] || 0,
           topicChecked: key => !!(p.topics || {})[`${st.slug}|${key}`],
           onTopicCheck: (key, on) => { p.topics ||= {}; if (on) p.topics[`${st.slug}|${key}`] = true; else delete p.topics[`${st.slug}|${key}`]; save(); },
         }),
-        notesToggle,
-        h("div", { class: "notes-body", hidden: !hasNote }, notes),
       ),
     );
     return card;
@@ -553,6 +537,7 @@
       resources: { ...(p.resources || {}) },
       topics: { ...(p.topics || {}) },
       notes: { ...(p.notes || {}) },
+      noteUrls: { ...(p.noteUrls || {}) },
       time: { ...(p.time || {}) },
       projects: { ...(p.projects || {}) },
       started_at: p.started_at || "",
@@ -579,6 +564,14 @@
         if (slugs.has(slug) && typeof text === "string") { next.notes[slug] = text.slice(0, 4000); found++; }
       });
     }
+    if (incoming.noteUrls && typeof incoming.noteUrls === "object") {
+      Object.entries(incoming.noteUrls).forEach(([slug, urls]) => {
+        if (slugs.has(slug) && Array.isArray(urls)) {
+          const merged = [...new Set([...(next.noteUrls[slug] || []), ...urls.map(safeUrl).filter(Boolean)])].slice(0, 10);
+          if (merged.length) { next.noteUrls[slug] = merged; found++; }
+        }
+      });
+    }
     if (incoming.projects && typeof incoming.projects === "object") {
       Object.entries(incoming.projects).forEach(([slug, on]) => {
         if (on && slugs.has(slug)) { next.projects[slug] = true; found++; }
@@ -599,6 +592,114 @@
     save();
     renderMain();
     toast(`Progress imported (${found} item${found === 1 ? "" : "s"}).`);
+  }
+
+  // ---------- topic notes popup ----------
+  function allSteps(doc) {
+    return doc.roadmap.phases.flatMap(ph => ph.steps);
+  }
+
+  function setupNotes() {
+    const modal = $("#notesModal");
+    if (!modal) return;
+    const topicSel = $("#noteTopic");
+    const text = $("#noteText");
+    const urlInput = $("#noteUrl");
+    const addBtn = $("#addNoteUrl");
+    const urlList = $("#noteUrlList");
+    const saveBtn = $("#saveNoteBtn");
+    let pendingUrls = [];
+
+    const setEnabled = on => {
+      text.disabled = !on;
+      urlInput.disabled = !on;
+      addBtn.disabled = !on;
+      saveBtn.disabled = !on;
+    };
+
+    const renderUrls = () => {
+      urlList.replaceChildren(...(pendingUrls.length ? pendingUrls.map((url, i) =>
+        h("li", null,
+          h("a", { href: url, target: "_blank", rel: "noopener noreferrer", text: url }),
+          h("button", {
+            type: "button", class: "note-url-remove", "aria-label": `Remove ${url}`, text: "\u00d7",
+            onclick: () => { pendingUrls.splice(i, 1); renderUrls(); },
+          }),
+        )
+      ) : [h("li", { class: "note-empty", text: "No links added yet." })]));
+    };
+
+    const reset = () => {
+      topicSel.value = "";
+      text.value = "";
+      pendingUrls = [];
+      renderUrls();
+      setEnabled(false);
+    };
+
+    const close = () => { modal.hidden = true; };
+    const open = () => {
+      const doc = current();
+      if (!doc) return;
+      topicSel.replaceChildren(
+        h("option", { value: "", text: "Select a topic\u2026" }),
+        ...allSteps(doc).map(st => {
+          const has = !!((doc.progress.notes || {})[st.slug] || "").trim()
+            || (((doc.progress.noteUrls || {})[st.slug]) || []).length > 0;
+          return h("option", { value: st.slug, text: st.name + (has ? " \u2022" : "") });
+        }),
+      );
+      reset();
+      modal.hidden = false;
+      topicSel.focus();
+    };
+
+    topicSel.addEventListener("change", () => {
+      const doc = current();
+      const slug = topicSel.value;
+      if (!doc || !slug) { reset(); return; }
+      text.value = (doc.progress.notes || {})[slug] || "";
+      pendingUrls = [ ...(((doc.progress.noteUrls || {})[slug]) || []) ];
+      renderUrls();
+      setEnabled(true);
+      text.focus();
+    });
+
+    const addUrl = () => {
+      const value = urlInput.value.trim();
+      if (!value) return;
+      const safe = safeUrl(value);
+      if (!safe) { toast("Enter a full http(s) URL.", true); return; }
+      if (pendingUrls.includes(safe)) { toast("That URL is already added."); return; }
+      if (pendingUrls.length >= 10) { toast("Up to 10 URLs per note.", true); return; }
+      pendingUrls.push(safe);
+      urlInput.value = "";
+      renderUrls();
+      urlInput.focus();
+    };
+    addBtn.addEventListener("click", addUrl);
+    urlInput.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); addUrl(); } });
+
+    saveBtn.addEventListener("click", () => {
+      const doc = current();
+      const slug = topicSel.value;
+      if (!doc || !slug) return;
+      doc.progress.notes ||= {};
+      doc.progress.noteUrls ||= {};
+      const note = text.value.trim();
+      if (note) doc.progress.notes[slug] = note; else delete doc.progress.notes[slug];
+      if (pendingUrls.length) doc.progress.noteUrls[slug] = pendingUrls.slice(0, 10);
+      else delete doc.progress.noteUrls[slug];
+      save();
+      close();
+      toast("Note saved.");
+    });
+
+    $("#notesBtn")?.addEventListener("click", open);
+    $("#closeNotesModal")?.addEventListener("click", close);
+    $("#cancelNoteBtn")?.addEventListener("click", close);
+    modal.addEventListener("click", e => { if (e.target === modal) close(); });
+    document.addEventListener("keydown", e => { if (e.key === "Escape" && !modal.hidden) close(); });
   }
 
   function setupActions() {
@@ -732,6 +833,7 @@
     setupImport();
     setupActions();
     setupGoalEdit();
+    setupNotes();
     if (dedupeTutmesh(tm)) save(); // older versions could store the same roadmap more than once
     renderList();
     const wanted = decodeURIComponent(location.hash.slice(1));

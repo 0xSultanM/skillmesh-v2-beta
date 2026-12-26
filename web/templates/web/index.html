@@ -135,9 +135,9 @@
     <!-- URL panel -->
     <div data-job-panel="url" style="margin-top: 20px;">
       <form class="inline-form" id="jobUrlForm">
-        <input type="url" id="jobUrl" placeholder="https://company.com/careers/job-123" style="flex: 1;">
-        <button class="btn" type="submit" id="fetchJobBtn">Fetch</button>
+        <input type="url" id="jobUrl" placeholder="https://company.com/careers/job-123" style="flex: 1;" autocomplete="url" aria-describedby="jobUrlStatus">
       </form>
+      <p class="hint job-url-status" id="jobUrlStatus" role="status" aria-live="polite" hidden></p>
       <p class="hint">Public pages only. For pages behind a login, paste the text or add a screenshot instead.</p>
       <textarea id="jobText" placeholder="Your job description will appear here...&#10;&#10;You can also paste or edit the text." style="margin-top: 12px; min-height: 140px;"></textarea>
       
@@ -246,6 +246,6 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="{% static 'web/common.js' %}?v=22"></script>
-<script src="{% static 'web/app.js' %}?v=28"></script>
+<script src="{% static 'web/common.js' %}?v=23"></script>
+<script src="{% static 'web/app.js' %}?v=29"></script>
 {% endblock %}

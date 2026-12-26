@@ -388,7 +388,6 @@ h1, h2, h3, h4 { letter-spacing: -.02em; line-height: 1.2; }
 .step-project { border-radius: 10px; }
 .proj-label { font-family: var(--font); font-size: .72rem; font-weight: 600; letter-spacing: 0; text-transform: none; }
 .res-tabs.is-collapsed .res-tab { font-weight: 500; }
-.notes-toggle { font-size: .8rem; }
 
 /* ---------------------------------------------------------------- history */
 .history-table th { font-family: var(--font); font-size: .72rem; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--muted); padding: 8px 0; border-bottom: 1px solid var(--rule); }

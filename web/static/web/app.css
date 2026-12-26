@@ -127,7 +127,9 @@ h1, h2, h3, h4 { font-family: var(--font-display); letter-spacing: -0.01em; line
   text-decoration: none;
   color: inherit;
 }
+.sidebar-brand:hover, .sidebar-brand:hover .sidebar-brand-text { text-decoration: none; }
 .sidebar-brand:hover .sidebar-brand-text { color: var(--primary); }
+.sidebar-item:hover, .sidebar-item:focus { text-decoration: none; }
 .sidebar-brand:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
 
 .sidebar-logo {
@@ -1597,6 +1599,7 @@ select:focus {
   color: var(--text);
   box-shadow: var(--shadow);
 }
+.res-tab .count { margin-left: 6px; font-family: var(--font-mono); font-size: .72rem; font-weight: 500; color: var(--muted); }
 
 .res-item {
   border: 1px solid var(--border);
@@ -2421,6 +2424,14 @@ select:focus {
   gap: 12px;
 }
 
+.job-url-status { margin: 8px 0 0; font-family: var(--font-mono); font-size: .74rem; color: var(--muted); }
+.job-url-status.busy { color: var(--primary); }
+.job-url-status.busy::before {
+  content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%;
+  background: var(--primary); margin-right: 7px; vertical-align: 1px;
+  animation: pulse 1.2s ease-in-out infinite;
+}
+
 /* Auto status */
 .auto-status {
   margin: 16px 0 0;
@@ -2731,17 +2742,27 @@ select:focus {
     visibility: hidden;
   }
   
-  .print-mode .results-container,
-  .print-mode .results-container * {
+  .print-mode #resultsContainer,
+  .print-mode #resultsContainer * {
     visibility: visible;
   }
   
-  .print-mode .results-container {
+  .print-mode #resultsContainer {
     position: absolute;
     left: 0;
     top: 0;
     width: 100%;
     padding: 20px;
+  }
+  
+  /* Freeze the reveal animations so every row prints fully opaque. */
+  .print-mode .motion-intro .fit-hero,
+  .print-mode .motion-intro .skill-line,
+  .print-mode .motion-intro .quick-card,
+  .print-mode .motion-intro .phase-item {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
   }
   
   .print-mode .sidebar,
@@ -3245,12 +3266,23 @@ select:focus {
 .res-toggle .chev { display: inline-block; }
 .res-tabs.open .res-toggle .chev { transform: rotate(-135deg); }
 
-.notes-toggle { background: none; border: 0; padding: 0; color: var(--primary); font-size: .82rem; font-weight: 600; cursor: pointer; margin-top: 14px; }
-.notes-toggle:hover { text-decoration: underline; }
-.notes-body { margin-top: 10px; }
-.notes-body textarea { width: 100%; min-height: 80px; padding: 12px; border: 1px solid var(--border);
-  border-radius: var(--radius-sm); background: var(--surface-2); color: var(--text); font: inherit; }
-.notes-body textarea:focus { outline: none; border-color: var(--primary); background: var(--surface); }
+/* Topic notes popup */
+.tm-notes-btn { margin-right: 2px; }
+.note-field { margin-top: 16px; }
+.note-field:first-child { margin-top: 0; }
+.note-field > label { display: block; font-size: .85rem; font-weight: 600; margin-bottom: 8px; }
+.note-url-row { display: flex; gap: 8px; }
+.note-url-row input { flex: 1; min-width: 0; }
+.note-url-list { list-style: none; padding: 0; margin: 10px 0 0; display: flex; flex-direction: column; gap: 6px; }
+.note-url-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2);
+  font-size: .85rem; }
+.note-url-list a { color: var(--primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.note-url-list li.note-empty { color: var(--muted); justify-content: flex-start; }
+.note-url-remove { border: 0; background: none; color: var(--muted); cursor: pointer; font-size: 1rem; line-height: 1; padding: 0 2px; }
+.note-url-remove:hover { color: var(--bad); }
+.note-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 22px; }
+.note-field textarea:disabled, .note-field input:disabled { opacity: .55; cursor: not-allowed; }
 
 
 /* Progress bars (TutMesh + generic) */

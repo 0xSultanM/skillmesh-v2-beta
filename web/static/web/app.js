@@ -1,7 +1,7 @@
 /* SkillMesh AI dashboard. Depends on common.js (window.SM). */
 (() => {
   "use strict";
-  const { $, $$, h, store, post, toast, download, slugify, buildExport, difficultyPill, difficultyFilter, resourceTabs, roadmapKey, findRoadmap, statusStamp, dedupeTutmesh, dedupeHistory } = window.SM;
+  const { $, $$, h, store, post, toast, download, downloadRoadmapPdf, slugify, buildExport, difficultyPill, difficultyFilter, resourceTabs, roadmapKey, findRoadmap, statusStamp, dedupeTutmesh, dedupeHistory } = window.SM;
   const TESSERACT_URL = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";
 
   const state = {
@@ -26,6 +26,24 @@
     try { return await fn(); }
     catch (e) { toast(e.message || "Something went wrong.", true); }
     finally { btn.classList.remove("loading"); btn.disabled = false; updateButtons(); }
+  }
+
+  /* Print the result sheet only. The print stylesheet keys off body.print-mode. */
+  function printReport() {
+    const body = document.body;
+    body.classList.add("print-mode");
+    let cleaned = false;
+    const cleanup = () => {
+      if (cleaned) return;
+      cleaned = true;
+      body.classList.remove("print-mode");
+      window.removeEventListener("afterprint", cleanup);
+    };
+    window.addEventListener("afterprint", cleanup);
+    setTimeout(() => {
+      window.print();
+      setTimeout(cleanup, 1500);
+    }, 50);
   }
 
   function setStep(n) {
@@ -275,23 +293,58 @@
     $$("[data-job-panel]").forEach(p => { p.hidden = p.dataset.jobPanel !== mode; });
   }
 
+  function isJobUrl(value) {
+    if (!/^https?:\/\//i.test(value)) return false;
+    try { return new URL(value).hostname.includes("."); } catch { return false; }
+  }
+
+  let jobFetchSeq = 0;
+  let lastJobFetchUrl = "";
+  async function fetchJobUrl(force = false) {
+    const input = $("#jobUrl");
+    const url = input.value.trim();
+    if (!isJobUrl(url)) return;
+    if (!force && url === lastJobFetchUrl) return;
+    lastJobFetchUrl = url;
+    const seq = ++jobFetchSeq;
+    const status = $("#jobUrlStatus");
+    if (status) { status.hidden = false; status.classList.add("busy"); status.textContent = "Fetching the job posting…"; }
+    try {
+      const data = await post("/api/job/scrape/", { json: { url } });
+      if (seq !== jobFetchSeq) return;
+      $("#jobText").value = data.text || "";
+      state.job = null;
+      if (data.text && data.text.length >= 80) {
+        if (status) status.textContent = "Fetching complete. Reading the skills…";
+        await parseJobText(data.text);
+        if (seq === jobFetchSeq && status) { status.hidden = true; status.classList.remove("busy"); }
+      } else {
+        if (status) { status.hidden = true; status.classList.remove("busy"); }
+        toast("Could not extract job description. Try pasting the text instead.", true);
+      }
+    } catch (e) {
+      if (seq !== jobFetchSeq) return;
+      if (status) { status.hidden = true; status.classList.remove("busy"); }
+      lastJobFetchUrl = ""; // let a retry of the same URL through
+      toast(e.message || "Could not fetch that job URL.", true);
+    }
+  }
+
   function setupJob() {
     tabs("job", setJobMode);
+    const input = $("#jobUrl");
+    const autoFetch = debounce(() => { if (isJobUrl(input.value.trim())) fetchJobUrl(); }, 900);
     $("#jobUrlForm").addEventListener("submit", e => {
       e.preventDefault();
-      const url = $("#jobUrl").value.trim();
-      if (!url) { toast("Enter a job URL.", true); return; }
-      busy($("#fetchJobBtn"), async () => {
-        const data = await post("/api/job/scrape/", { json: { url } });
-        $("#jobText").value = data.text || "";
-        state.job = null;
-        if (data.text && data.text.length >= 80) {
-          await parseJobText(data.text);
-        } else {
-          toast("Could not extract job description. Try pasting the text instead.", true);
-        }
-      });
+      if (!$("#jobUrl").value.trim()) { toast("Enter a job URL.", true); return; }
+      if (!isJobUrl($("#jobUrl").value.trim())) { toast("Enter a full http(s) job URL.", true); return; }
+      fetchJobUrl(true);
     });
+    // Paste should feel instant; typing waits for a pause so we do not scrape every keystroke.
+    input.addEventListener("paste", () => {
+      setTimeout(() => { if (isJobUrl(input.value.trim())) fetchJobUrl(true); }, 0);
+    });
+    input.addEventListener("input", autoFetch);
     $("#jobText").addEventListener("input", debounce(() => {
       const text = $("#jobText").value.trim();
       if (text.length >= 80) parseJobText(text);
@@ -741,15 +794,7 @@
       store.set("history", history.slice(0, 20));
       toast("Saved to history.");
     });
-    $("#printReportBtn")?.addEventListener("click", () => {
-      // Add print class to body for print-specific styling
-      document.body.classList.add("print-mode");
-      window.print();
-      // Remove print class after print dialog closes
-      setTimeout(() => {
-        document.body.classList.remove("print-mode");
-      }, 1000);
-    });
+    $("#printReportBtn")?.addEventListener("click", printReport);
     $("#exportJsonBtn")?.addEventListener("click", () => {
       const doc = buildExport(data, state.analysisId);
       download(`skillmesh-roadmap-${slugify(data.job.title)}.json`, new Blob([JSON.stringify(doc, null, 2)], { type: "application/json" }));
@@ -913,7 +958,7 @@
         h("p", { class: "hint", style: "text-align:center;margin-top:20px;font-size:.85rem", text: "Your documents stay in memory; only public data is stored on the server." }),
       ),
     );
-    $("#printReportBtn")?.addEventListener("click", () => window.print());
+    $("#printReportBtn")?.addEventListener("click", printReport);
   }
 
   /* Live resource discovery, after the score is already on screen. */
