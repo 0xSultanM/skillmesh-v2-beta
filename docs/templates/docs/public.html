@@ -24,6 +24,7 @@
             <button id="docsThemeToggle" class="docs-theme-toggle" title="Toggle dark/light mode" aria-label="Toggle theme">
                 <span id="themeIcon">🌙</span>
             </button>
+            <a href="/app/" class="docs-btn docs-btn-ghost">Open app</a>
             <button id="docsExportBtn" class="docs-btn docs-btn-ghost" title="Export">Export</button>
         </div>
         <button class="docs-nav-toggle" id="docsNavToggle" aria-label="Toggle navigation">
@@ -148,8 +149,7 @@
     </section>
     {% endif %}
 
-    <!-- Live Data Sections -->
-    {% if section_groups.live %}
+    <!-- Live Data Sections (the live anchor always exists) -->
     <section class="docs-section-group" id="live">
         <h2 class="docs-group-title">📊 Live System Data</h2>
         {% for section in section_groups.live %}
@@ -204,7 +204,6 @@
             </div>
         </article>
     </section>
-    {% endif %}
 
     </div> <!-- End content area -->
 

@@ -2,6 +2,7 @@
 {% load static %}
 
 {% block title %}Verify a skill — SkillMesh{% endblock %}
+{% block meta_description %}Take a timed, server-graded assessment and turn a skill into verified evidence.{% endblock %}
 {% block breadcrumb_current %}Analyzer / Verify{% endblock %}
 {% block nav_analyzer %}active{% endblock %}
 
@@ -10,7 +11,14 @@
   <div class="quiz-main">
     <div class="page-eyebrow">Verify</div>
     <div id="quizApp" data-slug="{{ skill_slug }}" data-name="{{ skill_name }}">
-      <!-- Populated by quiz.js -->
+      <div class="quiz-skeleton" role="status" aria-live="polite">
+        <p class="quiz-skel-label">Loading questions…</p>
+        <div class="quiz-skel-title"></div>
+        <div class="quiz-skel-sub"></div>
+        <div class="quiz-skel-card"><i></i><i></i><i></i><i></i></div>
+        <div class="quiz-skel-card"><i></i><i></i><i></i><i></i></div>
+        <div class="quiz-skel-card"><i></i><i></i><i></i><i></i></div>
+      </div>
     </div>
   </div>
 
@@ -30,5 +38,5 @@
 
 {% block scripts %}
 <script src="{% static 'web/common.js' %}?v=22"></script>
-<script src="{% static 'web/quiz.js' %}?v=3"></script>
+<script src="{% static 'web/quiz.js' %}?v=4"></script>
 {% endblock %}

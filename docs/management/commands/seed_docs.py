@@ -133,13 +133,13 @@ DEFAULT_SECTIONS = [
         "content": """<h3>Development Status</h3>
 <p>SkillMesh AI is a <strong>fully functional MVP</strong> with production-ready architecture:</p>
 <ul>
-<li>✅ <strong>71 passing tests</strong> (63 analyzer, 8 resources)</li>
+<li>✅ <strong>117 passing tests</strong></li>
 <li>✅ <strong>83-skill taxonomy</strong> with prerequisites and relationships</li>
 <li>✅ <strong>GitHub analyzer</strong> with 0-100 proficiency scoring</li>
 <li>✅ <strong>Deterministic scoring</strong> algorithm (explainable, not black-box)</li>
 <li>✅ <strong>TutMesh</strong> progress tracker with automatic streaks</li>
 <li>✅ <strong>PDF export</strong> with styled roadmaps</li>
-<li>✅ <strong>Privacy-first</strong> architecture (no user accounts, no server-side data)</li>
+<li>✅ <strong>Privacy-first</strong> architecture (resume in memory, history in the browser, optional server-backed features are opt-in)</li>
 <li>✅ <strong>Works without API keys</strong> (heuristic fallback)</li>
 </ul>
 
@@ -179,7 +179,7 @@ DEFAULT_SECTIONS = [
         "summary": "Six core differentiators that make SkillMesh AI fundamentally different from existing tools.",
         "content": """<h3>What Makes Us Different</h3>
 <ol>
-<li><strong>Privacy-First:</strong> No accounts, no server-side user data, browser-only tracking. Resume processed in-memory only.</li>
+<li><strong>Privacy-First:</strong> Resume processed in memory, analysis history in the browser, no tracking. Optional waitlist, proof links, screening and recruiter accounts store only what you submit.</li>
 <li><strong>Explainable AI:</strong> Every score can be traced to specific evidence. Deterministic formula, not black-box ML.</li>
 <li><strong>Works Without API Keys:</strong> Full functionality via rule-based heuristic fallback. AI is an enhancement, not a dependency.</li>
 <li><strong>GitHub Cross-Check:</strong> Validates resume claims with public code evidence. Flags confirmed skills, resume-only claims, and GitHub-only skills.</li>
@@ -256,6 +256,9 @@ DEFAULT_SECTIONS = [
 <li><strong>Progress Tracking</strong> via TutMesh (in-browser tracker with automatic streaks)</li>
 </ol>
 
+<h3>Resource Discovery</h3>
+<p>Free learning resources are link-checked and quality-scored. When a site blocks framing, a server-side reader view extracts the article into plain text—used for sites such as MDN, javascript.info and Docker docs.</p>
+
 <h3>Target Users</h3>
 <ul>
 <li>Job seekers (developers, engineers, tech professionals)</li>
@@ -321,11 +324,11 @@ DEFAULT_SECTIONS = [
 <tr><td>Backend</td><td>Python 3.12+</td><td>Core application logic</td></tr>
 <tr><td>Backend</td><td>Django 5</td><td>Web framework, ORM, admin, middleware</td></tr>
 <tr><td>Backend</td><td>SQLite</td><td>Skill taxonomy, learning resource cache</td></tr>
-<tr><td>AI</td><td>Claude (Anthropic) opus-5-5</td><td>Structured extraction (optional)</td></tr>
+<tr><td>AI</td><td>Claude Opus 5.5 (Anthropic, <code>claude-opus-5-5</code>)</td><td>Structured extraction (optional)</td></tr>
 <tr><td>AI</td><td>Anthropic SDK</td><td>API client with structured outputs</td></tr>
 <tr><td>PDF</td><td>ReportLab</td><td>Roadmap PDF generation</td></tr>
 <tr><td>HTTP</td><td>requests</td><td>SSRF-safe fetching, GitHub API, YouTube API</td></tr>
-<tr><td>Testing</td><td>Django test framework</td><td>71 unit tests</td></tr>
+<tr><td>Testing</td><td>Django test framework</td><td>117 unit tests</td></tr>
 <tr><td>Testing</td><td>Playwright</td><td>End-to-end browser tests</td></tr>
 </table>
 
@@ -412,9 +415,16 @@ DEFAULT_SECTIONS = [
         "icon": "🗺️",
         "order": 25,
         "summary": "Short, mid, and long-term development plans.",
-        "content": """<h3>Short-term (Q1 2027)</h3>
+        "content": """<h3>Shipped (v1.2.0 — December 2026)</h3>
 <ul>
-<li>Multi-job comparison dashboard</li>
+<li>Multi-job comparison dashboard (up to 10 postings side by side)</li>
+<li>Server-graded skill verification quizzes (/quiz/)</li>
+<li>Proof-link passport (/passport/) and opt-in candidate screening (/screening/)</li>
+<li>Pilot waitlist and invite-only recruiter accounts</li>
+</ul>
+
+<h3>Short-term (Q1 2027)</h3>
+<ul>
 <li>Resume improvement suggestions (AI-powered)</li>
 <li>Background job queue for live resource discovery</li>
 <li>Production deployment guide</li>
@@ -446,7 +456,18 @@ DEFAULT_SECTIONS = [
         "icon": "📝",
         "order": 26,
         "summary": "Version history and release notes.",
-        "content": """<h3>v1.1.0 — November 2026</h3>
+        "content": """<h3>v1.2.0 — December 2026</h3>
+<ul>
+<li>✅ Multi-job comparison dashboard (up to 10 postings)</li>
+<li>✅ Skill verification quizzes with server-side grading (/quiz/)</li>
+<li>✅ Public proof-link passport (/passport/)</li>
+<li>✅ Opt-in candidate screening board (/screening/)</li>
+<li>✅ Pilot waitlist and invite-only recruiter login (/verification/, /recruiter/login/)</li>
+<li>✅ Mixed-paragraph job extraction keeps required skills required</li>
+<li>✅ 117 passing tests</li>
+</ul>
+
+<h3>v1.1.0 — November 2026</h3>
 <ul>
 <li>✅ GitHub repository analyzer with 0-100 proficiency scoring</li>
 <li>✅ GitHub OAuth sign-in with free analysis allowance</li>

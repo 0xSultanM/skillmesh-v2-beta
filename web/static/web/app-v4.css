@@ -816,3 +816,16 @@ h1, h2, h3, h4 { letter-spacing: -.02em; line-height: 1.2; }
   .content-tools { padding-top: 4px; }
   .content-title strong { font-size: .98rem; }
 }
+
+
+/* Quiz loading skeleton: the server needs a moment to fetch a fresh question set. */
+.quiz-skeleton { display: flex; flex-direction: column; gap: 12px; }
+.quiz-skel-label { margin: 0 0 4px; font-size: .82rem; color: var(--muted); }
+.quiz-skel-title { width: 52%; height: 30px; border-radius: 8px; background: var(--border-light); animation: pulse 1.2s ease-in-out infinite; }
+.quiz-skel-sub { width: 72%; height: 14px; border-radius: 6px; background: var(--border-light); margin-bottom: 8px; animation: pulse 1.2s ease-in-out infinite; }
+.quiz-skel-card { border: 1px solid var(--rule); border-radius: var(--radius); padding: 20px 22px; display: flex; flex-direction: column; gap: 10px; }
+.quiz-skel-card i { display: block; height: 13px; border-radius: 6px; background: var(--border-light); animation: pulse 1.2s ease-in-out infinite; }
+.quiz-skel-card i:nth-child(1) { width: 68%; height: 18px; }
+.quiz-skel-card i:nth-child(2) { width: 44%; }
+.quiz-skel-card i:nth-child(3) { width: 52%; }
+.quiz-skel-card i:nth-child(4) { width: 38%; }

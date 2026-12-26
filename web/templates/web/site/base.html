@@ -8,7 +8,7 @@
   <meta name="theme-color" content="#0d7377">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230d7377'/><text x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' fill='white' font-family='system-ui' font-weight='800' font-size='18'>S</text></svg>">
   <meta name="color-scheme" content="light dark">
-  <script src="{% static 'web/theme.js' %}"></script>
+  <script src="{% static 'web/theme.js' %}?v=2"></script>
   <link rel="stylesheet" href="{% static 'web/fonts/fonts.css' %}">
   <link rel="stylesheet" href="{% static 'web/site.css' %}?v=5">
   {% block extra_head %}{% endblock %}
@@ -28,7 +28,7 @@
       </nav>
       <div class="site-actions">
         <a class="btn btn-primary btn-sm" href="{% url 'index' %}">Analyze my fit</a>
-        <button class="theme-btn" id="themeToggle" type="button" aria-label="Switch to dark mode">Dark mode</button>
+        <button class="theme-btn" id="themeToggle" type="button" aria-label="Switch to dark mode" data-theme-label>Dark mode</button>
       </div>
     </div>
   </header>
@@ -81,7 +81,7 @@
     </div>
   </footer>
 
-  <script src="{% static 'web/site.js' %}?v=1"></script>
+  <script src="{% static 'web/site.js' %}?v=2"></script>
   {% block extra_scripts %}{% endblock %}
 </body>
 </html>

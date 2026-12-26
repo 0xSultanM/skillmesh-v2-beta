@@ -456,6 +456,18 @@ class ApiTests(TestCase):
         self.assertEqual(r.status_code, 200)
         self.assertContains(r, "Analyze my fit")
 
+    def test_quiz_page_shows_a_loading_skeleton(self):
+        r = self.c.get("/quiz/python/")
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, "Loading questions")
+        self.assertContains(r, "server-graded assessment")
+
+    @override_settings(DEBUG=False)
+    def test_unknown_url_gets_the_styled_404(self):
+        r = self.c.get("/nonexistent-qa-check/")
+        self.assertEqual(r.status_code, 404)
+        self.assertContains(r, "That page doesn't exist.", status_code=404)
+
 
 class LevelTests(SimpleTestCase):
     def setUp(self):

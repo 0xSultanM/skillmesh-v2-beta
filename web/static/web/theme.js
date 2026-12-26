@@ -15,6 +15,9 @@
       btn.setAttribute("aria-label", theme === "dark" ? "Switch to light mode" : "Switch to dark mode");
       btn.setAttribute("title", theme === "dark" ? "Light mode" : "Dark mode");
       btn.dataset.mode = theme;
+      if (btn.dataset.themeLabel !== undefined) {
+        btn.textContent = theme === "dark" ? "Light mode" : "Dark mode";
+      }
     }
   }
 

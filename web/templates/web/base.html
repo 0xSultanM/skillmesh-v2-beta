@@ -4,26 +4,25 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
   <title>{% block title %}SkillMesh{% endblock %}</title>
-  <meta name="description" content="Check how well your resume fits a job, and get a free learning roadmap for the gaps.">
+  <meta name="description" content="{% block meta_description %}Check how well your resume fits a job, and get a free learning roadmap for the gaps.{% endblock %}">
   <meta name="theme-color" content="#0d7377">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="SkillMesh">
-  <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230d7377'/><text x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' fill='white' font-family='system-ui' font-weight='800' font-size='18'>S</text></svg>">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230d7377'/><text x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' fill='white' font-family='system-ui' font-weight='800' font-size='18'>S</text></svg>">
   <meta name="color-scheme" content="light dark">
-  <script src="{% static 'web/theme.js' %}"></script>
-  <script src="{% static 'web/mobile-menu.js' %}?v=1"></script>
+  <script src="{% static 'web/theme.js' %}?v=2"></script>
+  <script src="{% static 'web/mobile-menu.js' %}?v=2"></script>
   <script src="{% static 'web/analytics.js' %}"></script>
   {% if VERCEL_ANALYTICS %}<script defer src="/_vercel/insights/script.js"></script>{% endif %}
   <link rel="stylesheet" href="{% static 'web/fonts/fonts.css' %}">
-  <link rel="stylesheet" href="{% static 'web/app.css' %}?v=23">
-  <link rel="stylesheet" href="{% static 'web/app-v4.css' %}?v=10">
+  <link rel="stylesheet" href="{% static 'web/app.css' %}?v=24">
+  <link rel="stylesheet" href="{% static 'web/app-v4.css' %}?v=11">
   {% block extra_head %}{% endblock %}
 </head>
 <body>
   <a class="skip-link" href="#mainContent">Skip to content</a>
-  <button class="mobile-menu-toggle" id="mobileMenuToggle" aria-label="Toggle menu">☰</button>
+  <button class="mobile-menu-toggle" id="mobileMenuToggle" type="button" aria-label="Toggle menu" aria-controls="sidebar" aria-expanded="false">☰</button>
   
   <div class="app-layout">
     <!-- Sidebar -->
@@ -49,7 +48,7 @@
       <div class="sidebar-footer">
         <div class="sidebar-privacy-card">
           <h4>Built around your privacy</h4>
-          <p>Nothing is stored on our servers. Your progress stays in this browser.</p>
+          <p>Your resume stays in memory and your history stays in this browser. Optional waitlist, proof-link and recruiter features store only what you submit.</p>
         </div>
         <div style="display: flex; justify-content: space-between; align-items: center;">
           <a href="{% url 'privacy' %}" class="sidebar-privacy-link">Privacy & data</a>

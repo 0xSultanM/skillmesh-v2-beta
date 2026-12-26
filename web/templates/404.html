@@ -1,0 +1,17 @@
+{% extends "web/site/base.html" %}
+
+{% block title %}Page not found — SkillMesh AI{% endblock %}
+{% block description %}That page does not exist. Head back to the analyzer, the product tour, or the docs.{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div class="wrap">
+    <h1>That page doesn't exist.</h1>
+    <p class="lead" style="margin-top:16px">The link may be broken, or the page may have moved. Nothing on your resume or history was affected.</p>
+    <div class="cta-row" style="margin-top:28px">
+      <a class="btn btn-primary" href="{% url 'index' %}">Analyze my fit</a>
+      <a class="btn btn-secondary" href="{% url 'home' %}">Back to home</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

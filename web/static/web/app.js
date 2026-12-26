@@ -43,6 +43,7 @@
     $('[data-profile-mode="resume"]').classList.toggle("has-data", !!state.profile);
     $('[data-profile-mode="github"]').classList.toggle("has-data", !!state.github);
     $("#analyzeBtn").disabled = !((state.profile || state.github) && state.job);
+    if ($("#jobList")) renderJobCompare();
   }
 
   function tabs(attr, onChange) {
@@ -794,8 +795,12 @@
     if (add) add.disabled = !state.job || list.length >= MAX_COMPARE;
     const multi = $("#multiAnalyzeBtn");
     if (multi) {
-      multi.disabled = list.length < 2;
+      const hasProfile = !!(state.profile || state.github);
+      multi.disabled = list.length < 2 || !hasProfile;
       multi.textContent = list.length >= 2 ? `Compare ${list.length} jobs` : "Compare jobs";
+      multi.title = !hasProfile
+        ? "Upload a resume or analyze GitHub first."
+        : list.length < 2 ? "Add at least two jobs to compare." : "";
     }
   }
 
@@ -812,7 +817,14 @@
       renderJobCompare();
     });
     $("#multiAnalyzeBtn")?.addEventListener("click", () => {
-      if (state.jobsList.length < 2) return;
+      if (!(state.profile || state.github)) {
+        toast("Upload a resume or analyze GitHub first.", true);
+        return;
+      }
+      if (state.jobsList.length < 2) {
+        toast("Add at least two jobs to compare.", true);
+        return;
+      }
       busy($("#multiAnalyzeBtn"), async () => {
         const profile = state.profile || { skills: [], years_experience: 0, seniority: "unknown", education: "", domains: [] };
         profile.years_experience = Number($("#pYears").value) || 0;

@@ -114,10 +114,11 @@
             var title = section.querySelector('.docs-section-title');
             var content = section.querySelector('.docs-section-content');
             if (title && content) {
+                var summary = section.querySelector('.docs-section-summary');
                 allSections.push({
                     id: section.id,
                     title: title.textContent.trim(),
-                    text: content.textContent.trim().substring(0, 500),
+                    text: content.textContent.trim() + (summary ? ' ' + summary.textContent.trim() : ''),
                 });
             }
         });
