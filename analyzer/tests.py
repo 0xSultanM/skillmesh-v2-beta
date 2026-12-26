@@ -94,6 +94,18 @@ class HeuristicTests(SimpleTestCase):
         self.assertEqual(job["seniority"], "senior")
         self.assertTrue(any("authorized to work" in h for h in job["hard_requirements"]))
 
+    def test_inline_nice_to_have_splits_required_and_preferred(self):
+        text = ("Backend Engineer at Acme\n"
+                "3+ years Python, PostgreSQL, SQL, Docker, Kubernetes. "
+                "Design schemas and build REST APIs. Nice to have: Redis, CI/CD.")
+        job = normalize_job(heuristics.extract_job(text), "heuristic")
+        req = {s["slug"] for s in job["required"]}
+        pref = {s["slug"] for s in job["preferred"]}
+        self.assertTrue({"python", "postgresql", "sql", "docker", "kubernetes"} <= req)
+        self.assertTrue({"redis", "ci-cd"} <= pref)
+        self.assertFalse({"redis", "ci-cd"} & req)
+        self.assertEqual(job["years_required"], 3)
+
     def test_profile_extraction_strength_and_years(self):
         prof = normalize_profile(heuristics.extract_profile(RESUME_TEXT), "heuristic")
         by = {s["slug"]: s for s in prof["skills"]}

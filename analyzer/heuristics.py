@@ -24,6 +24,9 @@ _PREF_HEAD = re.compile(
 )
 _IGNORE_HEAD = re.compile(r"^\W*(about (us|the company)|benefits|perks|what we offer|why join|our values|equal opportunity)\b", re.I)
 _PREF_INLINE = re.compile(r"\b(nice to have|preferred|is a plus|a plus|bonus|desirable|good to have|ideally)\b", re.I)
+# Split a mixed line at a strong preferred marker so "Python ... Nice to have: Redis"
+# keeps Python required. "ideally" is intentionally not a split marker.
+_PREF_SPLIT = re.compile(r"\b(nice to have|preferred|is a plus|a plus|bonus|desirable|good to have)\b", re.I)
 
 _YEARS = re.compile(r"(\d{1,2})\s*(?:\+|plus)?\s*(?:[-–]|to)?\s*(\d{1,2})?\s*\+?\s*(?:years|yrs)", re.I)
 _EDU = [
@@ -100,12 +103,17 @@ def detect_education(text: str) -> str:
 
 
 def years_required(text: str) -> int:
-    """Smallest 'N years ... experience' figure (ranges like '3-5 years' count as 3)."""
+    """Smallest 'N years' figure tied to experience or a named skill (ranges count from the low end)."""
+    idx = get_index()
     best = None
     for m in _YEARS.finditer(text):
-        around = (text[max(0, m.start() - 60): m.start()] + text[m.end(): m.end() + 60]).lower()
+        before = text[max(0, m.start() - 60): m.start()]
+        after = text[m.end(): m.end() + 80]
+        around = (before + after).lower()
         if "experience" not in around and "exp" not in around:
-            continue
+            # "3+ years Python" / "3 years with PostgreSQL" without the word experience.
+            if "ago" in after.lower()[:20] or not idx.find_mentions(after):
+                continue
         n = int(m.group(1))
         if 0 < n <= 20:
             best = n if best is None else min(best, n)
@@ -137,6 +145,14 @@ def extract_job(text: str) -> dict:
             continue
         if _HARD_REQ.search(s) and len(s) < 250:
             hard.append(s.lstrip("•-* ").strip())
+        # Mixed paragraph: required skills before "Nice to have:", preferred after.
+        split = _PREF_SPLIT.search(s) if section != "preferred" else None
+        if split:
+            for m in idx.find_mentions(s[:split.start()]):
+                required.setdefault(m.slug, idx.get(m.slug).name)
+            for m in idx.find_mentions(s[split.start():]):
+                preferred.setdefault(m.slug, idx.get(m.slug).name)
+            continue
         bucket = preferred if (section == "preferred" or _PREF_INLINE.search(s)) else required
         if section == "general" and has_req_section:
             bucket = required  # intro/responsibilities mentions still describe the job
